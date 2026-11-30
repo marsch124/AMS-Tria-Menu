@@ -42,6 +42,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
+        // For checks: prints the clickable titles of the right-click menu, then quits (0.4.3).
+        if arguments.contains("--right-menu-items") {
+            print(StatusItemController.rightMenuTitles.joined(separator: "\n"))
+            NSApp.terminate(nil)
+            return
+        }
         // For checks: tells the running copy to refresh now, then quits.
         if arguments.contains("--refresh") {
             tellRunningCopy(Self.refreshName, nil)
@@ -99,6 +105,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         center.addObserver(self, selector: #selector(showSettings),
                            name: Notification.Name("com.schabbauer.AMSTriaMenu.openSettings"), object: nil)
         // For checks: the same as a right-click on the wave.
+        // For checks: the right-click menu, closed again by itself after four seconds (0.4.3).
+        center.addObserver(self, selector: #selector(showRightMenu),
+                           name: Notification.Name("com.schabbauer.AMSTriaMenu.showRightMenu"), object: nil)
         center.addObserver(self, selector: #selector(peek),
                            name: Notification.Name("com.schabbauer.AMSTriaMenu.peek"), object: nil)
         center.addObserver(self, selector: #selector(refresh), name: Self.refreshName, object: nil)
@@ -112,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         openSettings(tab: SettingsView.Tab(rawValue: word) ?? .settings, atEnd: word == "end")
     }
     @objc private func peek() { status?.peek() }
+    @objc private func showRightMenu() { status?.showMenuForCheck() }
     @objc private func refresh() { model?.refreshNow() }
     @objc private func openFirst() { model?.openTriathlon(model?.note?.sessions.first) }
 

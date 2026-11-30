@@ -5,7 +5,8 @@ import TriaMenuCore
 
 /// The item in the menu bar: one icon, two blocks of the training wave of AMS Triathlon Training's app icon
 /// (0.4: thin and pale green, his pick), and the panel under it. Green while the app has today's note, grey without.
-/// A right-click is the peek: the wave rolls once and a few words stand beside it for four seconds.
+/// A right-click is the peek: the wave rolls once and a few words stand beside it for four seconds; from 0.4.3
+/// a short menu opens with it (the peek words, "Settings…", "Quit AMS Tria Menu").
 final class StatusItemController: NSObject, NSPopoverDelegate {
     private var item: NSStatusItem!
     private var placeTimer: Timer?
@@ -113,15 +114,53 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         }
     }
 
-    /// A left click opens the panel; a right click or control-click is the peek.
+    /// A left click opens the panel; a right click or control-click is the peek and, from 0.4.3, the short menu.
     @objc private func clicked() {
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
             peek()
+            showMenu(closeAfter: nil)
         } else {
             toggle()
         }
     }
+
+    /// Titles of the right-click menu after its first line (the peek words, greyed): a line, "Settings…",
+    /// a line, "Quit AMS Tria Menu".
+    static let rightMenuTitles = ["Settings\u{2026}", "Quit AMS Tria Menu"]
+
+    /// For checks: the peek and the right-click menu, closed again by itself after four seconds.
+    func showMenuForCheck() {
+        peek()
+        showMenu(closeAfter: 4)
+    }
+
+    private func showMenu(closeAfter seconds: TimeInterval?) {
+        let menu = NSMenu()
+        let words = NSMenuItem(title: Words.peekSession(model.note) + " \u{00B7} Body Battery " + Words.number(model.body.latest),
+                               action: nil, keyEquivalent: "")
+        words.isEnabled = false
+        words.setAccessibilityIdentifier("triaMenuRightWords")
+        let settings = NSMenuItem(title: Self.rightMenuTitles[0], action: #selector(rightSettings), keyEquivalent: "")
+        settings.setAccessibilityIdentifier("triaMenuRightSettings")
+        let quit = NSMenuItem(title: Self.rightMenuTitles[1], action: #selector(rightQuit), keyEquivalent: "")
+        quit.setAccessibilityIdentifier("triaMenuRightQuit")
+        menu.autoenablesItems = false
+        for entry in [words, .separator(), settings, .separator(), quit] {
+            if entry.action != nil { entry.target = self }
+            menu.addItem(entry)
+        }
+        if let seconds {
+            let close = Timer(timeInterval: seconds, repeats: false) { _ in menu.cancelTracking() }
+            RunLoop.main.add(close, forMode: .common)
+        }
+        item.menu = menu
+        item.button?.performClick(nil)
+        item.menu = nil
+    }
+
+    @objc private func rightSettings() { openSettingsAction() }
+    @objc private func rightQuit() { NSApp.terminate(nil) }
 
     /// The peek (0.4; a short menu before): the wave rolls once, the app fetches fresh numbers, and for four
     /// seconds the next session and Body Battery stand beside the wave. Also what the check hook does.
