@@ -46,3 +46,36 @@ public enum QuietOpen {
         stillRunning && hidden && !active && !openedByHimSince
     }
 }
+
+/// A Triathlon that started but never finished starting. Seen 29–30 Nov 2026: right after a TestFlight update
+/// the Mac started Triathlon in the same second the new version was put in place; it stayed at its very first
+/// step for 17 hours, and a click on it brought "You can't open the application Triathlon because it is not
+/// responding". Such a copy holds nothing yet, so ending it loses nothing. Since 0.4.2.
+public struct StuckStart: Equatable {
+    /// Seconds a Triathlon may stay "starting" while the Mac is awake before it counts as stuck.
+    /// A normal start takes a few seconds; this is far beyond that.
+    public static let limit: Double = 5 * 60
+
+    /// The copy being watched (its process number) and since when it was seen still starting.
+    public private(set) var watched: Int32?
+    public private(set) var since: Double?
+
+    public init() {}
+
+    /// Called about once a minute. `pid`: the running Triathlon, nil when none runs. `finishedStarting`: the Mac
+    /// says it has finished starting. Time counts only while the Mac is awake: a sleep starts the count again.
+    /// Returns true when that same copy has been starting for `limit` seconds: end it.
+    public mutating func look(pid: Int32?, finishedStarting: Bool, macAwake: Bool, now: Double) -> Bool {
+        guard let pid, !finishedStarting, macAwake else {
+            watched = nil
+            since = nil
+            return false
+        }
+        guard watched == pid, let since else {
+            watched = pid
+            since = now
+            return false
+        }
+        return now - since >= Self.limit
+    }
+}

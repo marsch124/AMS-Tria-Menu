@@ -180,6 +180,21 @@ final class RulesTests: XCTestCase {
         XCTAssertFalse(QuietOpen.closeOwnCopy(stillRunning: false, hidden: true, active: false, openedByHimSince: false), "already gone")
     }
 
+    /// 29–30 Nov 2026: a Triathlon started right after a TestFlight update stayed at its first step for 17 hours.
+    /// Only the same copy, still starting after 5 awake minutes, is ended; a sleep starts the count again.
+    func testStuckStartEndsOnlyACopyThatNeverFinishesStarting() {
+        var watch = StuckStart()
+        XCTAssertEqual(StuckStart.limit, 300)
+        XCTAssertFalse(watch.look(pid: 7, finishedStarting: false, macAwake: true, now: 0), "first sight: start counting")
+        XCTAssertFalse(watch.look(pid: 7, finishedStarting: false, macAwake: true, now: 240), "4 min: a slow start, wait")
+        XCTAssertTrue(watch.look(pid: 7, finishedStarting: false, macAwake: true, now: 300), "5 min, same copy: stuck")
+        XCTAssertFalse(watch.look(pid: 8, finishedStarting: false, macAwake: true, now: 400), "a new copy counts afresh")
+        XCTAssertFalse(watch.look(pid: 8, finishedStarting: false, macAwake: false, now: 800), "Mac asleep: never")
+        XCTAssertFalse(watch.look(pid: 8, finishedStarting: false, macAwake: true, now: 900), "after a sleep the count starts again")
+        XCTAssertFalse(watch.look(pid: 8, finishedStarting: true, macAwake: true, now: 5000), "finished starting: never touched")
+        XCTAssertFalse(watch.look(pid: nil, finishedStarting: false, macAwake: true, now: 9000), "none running")
+    }
+
     func testKeeperAndPlace() {
         let order = Keeper.plist(executable: "/Applications/X.app/Contents/MacOS/X", bundleID: "com.schabbauer.AMSTriaMenu")
         XCTAssertEqual(order["ProgramArguments"] as? [String], ["/Applications/X.app/Contents/MacOS/X", "--keeper"])

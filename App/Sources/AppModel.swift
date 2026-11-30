@@ -69,6 +69,8 @@ final class AppModel: ObservableObject {
     private var openedByHimSince = false
     /// False while the screens or the Mac sleep (lid closed, a dark wake): Triathlon is never opened then.
     private var screensAsleep = false
+    /// Watches a Triathlon that has not finished starting (since 0.4.2).
+    private var stuckWatch = StuckStart()
 
     init(live: Bool = true) {
         self.live = live
@@ -104,6 +106,7 @@ final class AppModel: ObservableObject {
 
     /// Once a minute: read the note; ask the Board when it is time; open Triathlon quietly when that is due.
     private func look() {
+        endStuckTriathlon()
         readNote { [weak self] in self?.quietStep(asked: false) }
         if (boardTried.map { Date().timeIntervalSince($0) } ?? .infinity) >= 30 * 60 { askBoard() }
     }
@@ -225,6 +228,22 @@ final class AppModel: ObservableObject {
 
     private var runningTriathlon: NSRunningApplication? {
         NSRunningApplication.runningApplications(withBundleIdentifier: Places.triathlonID).first { !$0.isTerminated }
+    }
+
+    /// Ends a Triathlon that never finished starting (5 minutes of awake time, same copy), then — with the
+    /// switch on — opens it hidden again so the note comes back. Rule: `StuckStart`.
+    private func endStuckTriathlon() {
+        guard live else { return }
+        let app = runningTriathlon
+        let stuck = stuckWatch.look(pid: app?.processIdentifier, finishedStarting: app?.isFinishedLaunching ?? true,
+                                    macAwake: macAwake, now: Date().timeIntervalSince1970)
+        guard stuck, let app else { return }
+        stuckWatch = StuckStart()
+        Diary.note("Triathlon was stuck at its start for \(Int(StuckStart.limit / 60)) min; ended it")
+        app.forceTerminate()
+        guard quietOn else { return }
+        UserDefaults.standard.removeObject(forKey: Self.lastTryKey)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.quietStep(asked: false) }
     }
 
     /// Opens Triathlon in the background when its note is not today's, and again each half hour while a

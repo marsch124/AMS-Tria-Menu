@@ -180,7 +180,7 @@ struct SettingsView: View {
                     .tint(Palette.mainFill)
                     .accessibilityIdentifier("quietToggle")
                 small("Triathlon writes today\u{2019}s note only when it opens. With this on, AMS Tria Menu opens Triathlon in the background, hidden and never in front, when there is no note for today, and again every \(Int(QuietOpen.refresh / 60)) minutes while a session is still to do. It closes it again once the note is written.")
-                small("It never touches a Triathlon you opened yourself, and waits while the Mac sleeps. With this off, the wave stays grey until you open Triathlon yourself.")
+                small("It never touches a Triathlon you opened yourself, and waits while the Mac sleeps. A Triathlon stuck at its start for \(Int(StuckStart.limit / 60)) minutes is ended (it holds nothing yet) and, with this on, opened again. With this off, the wave stays grey until you open Triathlon yourself.")
             }
 
             VStack(alignment: .leading, spacing: 6) {
