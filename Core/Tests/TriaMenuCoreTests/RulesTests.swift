@@ -195,6 +195,25 @@ final class RulesTests: XCTestCase {
         XCTAssertFalse(watch.look(pid: nil, finishedStarting: false, macAwake: true, now: 9000), "none running")
     }
 
+    /// 7 Dec 2026: the first start of a new TestFlight build shows TestFlight's welcome page and holds the app at
+    /// its first step; opened hidden, nobody sees that page and the copy hangs. So no hidden start until the
+    /// build in place has started once; the panel asks him to open it himself.
+    func testNoHiddenStartRightAfterAnUpdate() {
+        XCTAssertTrue(FreshUpdate.isFresh(installed: "116", lastStarted: "115"), "new build, not started yet")
+        XCTAssertFalse(FreshUpdate.isFresh(installed: "116", lastStarted: "116"), "started once: allowed again")
+        XCTAssertFalse(FreshUpdate.isFresh(installed: nil, lastStarted: "115"), "unknown: never block for good")
+        XCTAssertFalse(FreshUpdate.isFresh(installed: "116", lastStarted: nil))
+        XCTAssertEqual(QuietOpen.step(on: true, installed: true, noteIsToday: false, hasToDo: false, running: false, macAwake: true,
+                                      sinceLastTry: nil, freshUpdate: true), .nothing, "morning, no note, but a fresh update: wait")
+        XCTAssertEqual(QuietOpen.step(on: true, installed: true, noteIsToday: false, hasToDo: false, running: false, macAwake: true,
+                                      sinceLastTry: nil, asked: true, freshUpdate: true), .nothing, "not even at Refresh now")
+        XCTAssertEqual(NoNote.choose(.missing, freshUpdate: true), .updated)
+        XCTAssertEqual(NoNote.choose(.notToday, freshUpdate: true), .updated)
+        XCTAssertEqual(NoNote.choose(.notToday, freshUpdate: false), .notToday)
+        XCTAssertEqual(NoNote.choose(.notAllowed, freshUpdate: true), .notAllowed, "other reasons stay")
+        XCTAssertNil(NoNote.choose(nil, freshUpdate: true), "today's note is there: nothing to say")
+    }
+
     func testKeeperAndPlace() {
         let order = Keeper.plist(executable: "/Applications/X.app/Contents/MacOS/X", bundleID: "com.schabbauer.AMSTriaMenu")
         XCTAssertEqual(order["ProgramArguments"] as? [String], ["/Applications/X.app/Contents/MacOS/X", "--keeper"])

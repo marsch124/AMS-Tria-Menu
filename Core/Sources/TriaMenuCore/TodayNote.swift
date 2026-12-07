@@ -114,7 +114,13 @@ public enum DayKey {
 
 /// Why there is nothing to show for today.
 public enum NoNote: Equatable {
-    case notInstalled, notAllowed, missing, notToday, newer
+    /// No note for today and the Triathlon in place is a fresh update (`FreshUpdate`): he opens it once himself.
+    public static func choose(_ why: NoNote?, freshUpdate: Bool) -> NoNote? {
+        guard freshUpdate, why == .missing || why == .notToday else { return why }
+        return .updated
+    }
+
+    case notInstalled, notAllowed, missing, notToday, newer, updated
 
     /// The grey words in the panel.
     public var words: String {
@@ -123,6 +129,7 @@ public enum NoNote: Equatable {
         case .notAllowed: return "The Mac did not let AMS Tria Menu read Triathlon's note. Allow it in System Settings, Privacy & Security."
         case .missing, .notToday: return "No note for today yet. Triathlon writes it when it opens."
         case .newer: return "Triathlon's note is newer than this version understands. AMS Tria Menu needs an update."
+        case .updated: return "Triathlon has a new version. Open it once with the green button below; after that the note comes back by itself."
         }
     }
 }

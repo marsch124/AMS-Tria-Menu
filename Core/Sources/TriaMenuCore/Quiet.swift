@@ -25,9 +25,11 @@ public enum QuietOpen {
     /// `sinceLastTry`: seconds since this app last opened Triathlon quietly; nil = not yet since it started.
     /// `asked`: he pressed "Refresh now" or right-clicked (the waiting times do not count then).
     /// `macAwake`: false while the screens or the Mac sleep (a dark wake included).
+    /// `freshUpdate`: TestFlight put a new Triathlon in place that has not started yet (`FreshUpdate`):
+    /// never open it hidden then, not even at Refresh now — it would hang at its start (since 0.4.4).
     public static func step(on: Bool, installed: Bool, noteIsToday: Bool, hasToDo: Bool, running: Bool, macAwake: Bool,
-                            sinceLastTry: Double?, asked: Bool = false) -> Step {
-        guard installed, on || asked else { return .nothing }
+                            sinceLastTry: Double?, asked: Bool = false, freshUpdate: Bool = false) -> Step {
+        guard installed, on || asked, !freshUpdate else { return .nothing }
         // A running Triathlon is never touched: his own copy, or one that may be asleep.
         guard !running, macAwake else { return .nothing }
         if !asked {
@@ -77,5 +79,20 @@ public struct StuckStart: Equatable {
             return false
         }
         return now - since >= Self.limit
+    }
+}
+
+/// A new Triathlon that TestFlight put in place and that has not yet started once. Seen 7 Dec 2026 (and very
+/// likely 29 Nov): the FIRST start of a new TestFlight build shows TestFlight's own welcome page ("What to
+/// Test") and holds the app at its very first step until that page is closed. Opened hidden, the page never
+/// shows, so the copy hangs; a click on it brings "You can't open the application … because it is not
+/// responding". So this app opens Triathlon hidden only once the build in place has started fully once;
+/// until then he opens it himself (the panel says so). Since 0.4.4.
+public enum FreshUpdate {
+    /// `installed`: the build number of the Triathlon in place. `lastStarted`: the build this app last saw
+    /// running and fully started. Unknown on either side → not fresh (never block for good).
+    public static func isFresh(installed: String?, lastStarted: String?) -> Bool {
+        guard let installed, let lastStarted, !installed.isEmpty, !lastStarted.isEmpty else { return false }
+        return installed != lastStarted
     }
 }

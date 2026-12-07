@@ -19,7 +19,7 @@ enum Places {
     /// The Triathlon app itself. Only a copy in an Applications folder counts: build folders hold copies
     /// with the same name that cannot run on the Mac.
     static var triathlonApp: URL? {
-        for path in ["/Applications/Triathlon.app", home.path + "/Applications/Triathlon.app"]
+        for path in ["/Applications/AMS Triathlon Training.app", "/Applications/Triathlon.app", home.path + "/Applications/Triathlon.app"]
         where FileManager.default.fileExists(atPath: path) {
             return URL(fileURLWithPath: path)
         }
@@ -28,6 +28,27 @@ enum Places {
         }
         return nil
     }
+
+    /// The build number of the Triathlon in place and when it was put there (the iPad app keeps its own
+    /// Info.plist inside the wrapper).
+    static var triathlonBuildInPlace: (build: String, placed: Date)? {
+        guard let app = triathlonApp else { return nil }
+        for inner in ["WrappedBundle/Info.plist", "Contents/Info.plist"] {
+            let url = app.appendingPathComponent(inner)
+            if let data = try? Data(contentsOf: url),
+               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+               let build = plist["CFBundleVersion"] as? String {
+                // When it was put in place: the newest change date of the app folder, its wrapper and the plist
+                // (the plist itself keeps the date the build was made, not when TestFlight installed it).
+                let dates = [app, app.appendingPathComponent("Wrapper"), url].compactMap {
+                    try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                }
+                return (build, dates.max() ?? .distantPast)
+            }
+        }
+        return nil
+    }
+    static var triathlonBuild: String? { triathlonBuildInPlace?.build }
 }
 
 /// Everything the menu bar mark and the panel show, and the reading that keeps it fresh.
@@ -49,6 +70,8 @@ final class AppModel: ObservableObject {
     }
 
     static let quietKey = "openTriathlonQuietly"
+    /// The Triathlon build this app last saw running and fully started (since 0.4.4, `FreshUpdate`).
+    static let startedBuildKey = "triathlonBuildStarted"
     private static let lastTryKey = "lastQuietTry"
 
     private let live: Bool
@@ -71,6 +94,8 @@ final class AppModel: ObservableObject {
     private var screensAsleep = false
     /// Watches a Triathlon that has not finished starting (since 0.4.2).
     private var stuckWatch = StuckStart()
+    /// The diary has said once that a fresh update keeps the hidden start off.
+    private var waitingForUpdateNoted = false
 
     init(live: Bool = true) {
         self.live = live
@@ -88,6 +113,7 @@ final class AppModel: ObservableObject {
         center.addObserver(self, selector: #selector(screensSlept), name: NSWorkspace.willSleepNotification, object: nil)
         center.addObserver(self, selector: #selector(screensSlept), name: NSWorkspace.screensDidSleepNotification, object: nil)
         center.addObserver(self, selector: #selector(screensWoke), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        center.addObserver(self, selector: #selector(someAppActivated), name: NSWorkspace.didActivateApplicationNotification, object: nil)
         look()
     }
 
@@ -99,6 +125,13 @@ final class AppModel: ObservableObject {
     @objc private func screensSlept() { screensAsleep = true }
     @objc private func screensWoke() { screensAsleep = false }
 
+    /// Triathlon came to the front: it has started, so a short visit right after an update counts too.
+    @objc private func someAppActivated(_ note: Notification) {
+        let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        guard app?.bundleIdentifier == Places.triathlonID else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.noteStartedBuild() }
+    }
+
     /// The Mac is awake with its screens on: only then is Triathlon opened.
     private var macAwake: Bool { !screensAsleep && CGDisplayIsAsleep(CGMainDisplayID()) == 0 }
 
@@ -106,6 +139,7 @@ final class AppModel: ObservableObject {
 
     /// Once a minute: read the note; ask the Board when it is time; open Triathlon quietly when that is due.
     private func look() {
+        noteStartedBuild()
         endStuckTriathlon()
         readNote { [weak self] in self?.quietStep(asked: false) }
         if (boardTried.map { Date().timeIntervalSince($0) } ?? .infinity) >= 30 * 60 { askBoard() }
@@ -161,6 +195,7 @@ final class AppModel: ObservableObject {
         case .result(.unreadable), .missing: why = Places.triathlonApp == nil ? .notInstalled : .missing
         case .notAllowed: why = .notAllowed
         }
+        why = NoNote.choose(why, freshUpdate: freshUpdate)
         if why != lastNoNote {
             lastNoNote = why
             Diary.note(why.map { "No note to show: \($0)" } ?? "Today's note read: \(fresh?.sessions.count ?? 0) session(s)")
@@ -230,6 +265,26 @@ final class AppModel: ObservableObject {
         NSRunningApplication.runningApplications(withBundleIdentifier: Places.triathlonID).first { !$0.isTerminated }
     }
 
+    /// A new Triathlon is in place that has not started fully once yet: it must not be opened hidden (`FreshUpdate`).
+    private var freshUpdate: Bool {
+        FreshUpdate.isFresh(installed: Places.triathlonBuild,
+                            lastStarted: UserDefaults.standard.string(forKey: Self.startedBuildKey))
+    }
+
+    /// Remembers the build of a Triathlon that is running and has fully started. The first time (no build
+    /// remembered yet) the build in place counts as started, so nothing waits for good.
+    private func noteStartedBuild() {
+        guard live, let (build, placed) = Places.triathlonBuildInPlace else { return }
+        let store = UserDefaults.standard
+        let known = store.string(forKey: Self.startedBuildKey)
+        // Only a copy started after the new build was put in place counts: an old copy still running
+        // during the update is not the new build.
+        let started = runningTriathlon.map { $0.isFinishedLaunching && ($0.launchDate ?? .distantPast) > placed } ?? false
+        guard known == nil || (started && known != build) else { return }
+        if known != nil { Diary.note("Triathlon build \(build) has started once; opening it hidden is allowed again") }
+        store.set(build, forKey: Self.startedBuildKey)
+    }
+
     /// Ends a Triathlon that never finished starting (5 minutes of awake time, same copy), then — with the
     /// switch on — opens it hidden again so the note comes back. Rule: `StuckStart`.
     private func endStuckTriathlon() {
@@ -255,8 +310,16 @@ final class AppModel: ObservableObject {
         let last = store.object(forKey: Self.lastTryKey) as? Double
         let step = QuietOpen.step(on: quietOn, installed: Places.triathlonApp != nil, noteIsToday: note != nil,
                                   hasToDo: note?.hasToDo ?? false, running: runningTriathlon != nil, macAwake: macAwake,
-                                  sinceLastTry: last.map { Date().timeIntervalSince1970 - $0 }, asked: asked)
-        guard step == .open else { return }
+                                  sinceLastTry: last.map { Date().timeIntervalSince1970 - $0 }, asked: asked,
+                                  freshUpdate: freshUpdate)
+        guard step == .open else {
+            if freshUpdate, !waitingForUpdateNoted {
+                waitingForUpdateNoted = true
+                Diary.note("Triathlon was updated and has not started yet; not opening it hidden (he opens it once)")
+            }
+            return
+        }
+        waitingForUpdateNoted = false
         store.set(Date().timeIntervalSince1970, forKey: Self.lastTryKey)
         busy = true
         Diary.note("Opening Triathlon in the background for today's note")
