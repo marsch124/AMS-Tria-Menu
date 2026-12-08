@@ -1,4 +1,4 @@
-# AMS Tria Menu 0.4.5 (build 13, 8 Dec 2026) - Specification
+# AMS Tria Menu 0.4.6 (build 14, 8 Dec 2026) - Specification
 
 ## Purpose
 
@@ -80,7 +80,7 @@ Nothing to set up. On 26 Nov 2026 the installed app read Triathlon's note withou
 
 ## Settings window
 
-440 points wide. Three tabs: "Settings", "How it works", "What's new". At the bottom of every tab: "Version 0.4.5 (13)", "Quit AMS Tria Menu", and the full-colour "Done" button. Escape also closes the window.
+440 points wide. Three tabs: "Settings", "How it works", "What's new". At the bottom of every tab: "Version 0.4.6 (14)", "Quit AMS Tria Menu", and the full-colour "Done" button. Escape also closes the window.
 
 - Settings: "Open at login"; "Open Triathlon quietly" with two lines of explanation; the section "Where the figures come from" with two status lines (today's note: when Triathlon wrote it; Body Battery: from the Garmin Board, when the watch last synced).
 - How it works: a guide to the whole app, including the section "Signs in this app" (every mark and colour with its meaning). The text is in `App/Sources/Guide.swift`.
@@ -134,6 +134,7 @@ Thirteen small rule tests in `Core/Tests/TriaMenuCoreTests/RulesTests.swift` (al
 
 ## Version history
 
+- 0.4.6 (14), 8 Dec 2026: How it works starts with one line, "Course: learn it with a practice screen" (identifier `guide-course`), which opens the course in the browser: https://claude.ai/artifact/AeJFiT6ye2k7Kg38fJ4bMw. No new marks or colours.
 - 0.4.5 (13), 8 Dec 2026: the menu bar item is narrower. Before: length 18 points (wave 12 + `edgeRoom` 6); the Mac adds its own gap to a fixed length, so 26 points wide on screen at gap 8 and 20 at gap 2, more empty space than any other icon (he said it "takes too much space"). Now: `edgeRoom` 0, length 12, so 14 points wide at gap 2 (set on his Mac 8 Dec) and 20 at gap 8; 6 points narrower, also with the Peek words. The wave is drawn as before (two blocks, thin pale-green line). Review: the wave's line ends 0.3 point inside the item at both sides (corners 0.93 to 11.07 of 12, half stroke 0.63), so nothing is clipped; the roll moves corners only up and down; click target, popover anchoring (`button.bounds`) and `keepInSight` do not depend on the length. No new test (13 rule tests as before). No new marks or colours. The guide's What's new and this specification describe it.
 - 0.4.4 (12), 7 Dec 2026: bug fix. Before: after a TestFlight update the app opened the new Triathlon hidden; its first start waits on TestFlight's welcome page, which a hidden app never shows, so it hung ("not responding" at his click, 7 Dec 14:36); the 5-minute stuck rule ended it and opened it hidden again, into the same wait. Now: no hidden start until the new build has started once; the panel asks him to open it once. Also looks for "/Applications/AMS Triathlon Training.app" first.
 - 0.4.3 (11), 30 Nov 2026: a right click opens a short menu with the Peek: the Peek words in grey, "Settings…", "Quit AMS Tria Menu" (his ask: every menu bar app ends its right-click menu with Quit and its name). Before: the right click was only the Peek; Quit was only in Settings.

@@ -210,6 +210,12 @@ struct SettingsView: View {
 
     private var guidePage: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // 0.4.6: the first line opens the course in the browser.
+            Button { NSWorkspace.shared.open(URL(string: "https://claude.ai/artifact/AeJFiT6ye2k7Kg38fJ4bMw")!) } label: {
+                Text("Course: learn it with a practice screen").font(.callout.weight(.semibold)).foregroundStyle(ink(.guide))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("guide-course")
             ForEach(Guide.howItWorks) { section in
                 // Short paragraphs, a little air between them: a blank line in the text starts a new one.
                 VStack(alignment: .leading, spacing: 5) {

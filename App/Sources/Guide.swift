@@ -42,6 +42,10 @@ enum Guide {
     ]
 
     static let whatsNew: [Release] = [
+        Release(version: "0.4.6", date: "8 Dec 2026", items: [
+            "New: How it works starts with a line, \"Course: learn it with a practice screen\". Click it and this app's course opens in the browser: a practice screen where you try every part without touching your own data. Before: How it works began with \"What this app is for\". Now: the course line comes first.",
+            "Nothing else changed. No new marks or colours.",
+        ]),
         Release(version: "0.4.5", date: "8 Dec 2026", items: [
             "Changed: the wave takes less room in the menu bar. Before: the item was 18 points long, and the Mac adds its own gap between icons on top, so the wave stood 26 points wide on the screen at the Mac's gap of 8 (20 at gap 2), in more empty space than any other icon. Now: the item is 12 points long, the width of the wave itself, so it is 14 points wide on the screen at your Mac's gap of 2 (20 at gap 8). That is 6 points narrower, also while the Peek words stand beside it.",
             "The wave itself is drawn exactly as before: two blocks and a thin pale-green line, same size, same colour. Nothing else changed. No new marks or colours.",
