@@ -42,6 +42,10 @@ enum Guide {
     ]
 
     static let whatsNew: [Release] = [
+        Release(version: "0.4.5", date: "8 Dec 2026", items: [
+            "Changed: the wave takes less room in the menu bar. Before: the item was 18 points long, and the Mac adds its own gap between icons on top, so the wave stood 26 points wide on the screen at the Mac's gap of 8 (20 at gap 2), in more empty space than any other icon. Now: the item is 12 points long, the width of the wave itself, so it is 14 points wide on the screen at your Mac's gap of 2 (20 at gap 8). That is 6 points narrower, also while the Peek words stand beside it.",
+            "The wave itself is drawn exactly as before: two blocks and a thin pale-green line, same size, same colour. Nothing else changed. No new marks or colours.",
+        ]),
         Release(version: "0.4.4", date: "7 Dec 2026", items: [
             "Fixed: right after a TestFlight update, Triathlon hung at its start again. On 7 Dec at 14:33 TestFlight installed Triathlon 2.36 (116); at 14:36 this app opened it hidden for today's note, and a click on Triathlon then brought \"You can't open the application because it is not responding\". The cause: the first start of a new TestFlight version shows TestFlight's own welcome page (\"What to Test\") and holds the app until that page is closed. Opened hidden, nobody sees the page, so Triathlon waits for ever.",
             "Before: the app opened Triathlon hidden whenever the note was missing, also right after an update; a stuck copy was ended after 5 minutes and opened hidden again, and got stuck again. Now: after an update the app does not open Triathlon hidden until that new version has started once. Not even \"Refresh now\" or a right click does.",

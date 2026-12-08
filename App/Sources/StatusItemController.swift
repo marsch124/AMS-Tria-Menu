@@ -242,8 +242,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         item.length = image.size.width + Self.edgeRoom
     }
 
-    /// Room left and right of the picture, together (0.4: 6; the Mac's own 8 before).
-    static let edgeRoom: CGFloat = 6
+    /// Room left and right of the picture, together. 0.4.5: none (0.4: 6). The Mac adds its own gap to a fixed
+    /// length as well (measured 8 Dec 2026: 12 + 6 gave 26 wide at the Mac's gap 8, 20 at gap 2), so the 6 came on
+    /// top of it and the wave stood in more air than any other icon.
+    static let edgeRoom: CGFloat = 0
     static let peekSize: CGFloat = 11
 
     /// The wave for the menu bar, with the peek words beside it while they show. Its colours settle when the
