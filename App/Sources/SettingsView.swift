@@ -216,14 +216,16 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("guide-course")
+            // 0.4.7: each part is a picture of the real screen and a few short lines.
             ForEach(Guide.howItWorks) { section in
-                // Short paragraphs, a little air between them: a blank line in the text starts a new one.
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text(section.title).font(.subheadline.weight(.semibold)).foregroundStyle(ink(.guide))
-                    ForEach(Array(section.body.components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
-                        Text(paragraph).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    if let name = section.picture {
+                        GuidePicture(name: name, marks: section.marks, widest: 400, open: { GuideViewer.show(section) })
                     }
+                    GuideLines(lines: section.lines)
                 }
+                .accessibilityIdentifier("guidePart-\(section.title)")
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Signs in this app").font(.subheadline.weight(.semibold)).foregroundStyle(ink(.guide))
@@ -285,6 +287,13 @@ struct SettingsView: View {
                 Capsule().fill(Palette.weekFill(scheme)).frame(width: 11, height: 5)
             }
         case .buttonFull: box.fill(Palette.mainFill).frame(width: 28, height: 14)
+        case .dash: Text("\u{2013}").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.body(scheme))
+        case .bigCapsule:
+            Text("Click").font(.system(size: 8, weight: .semibold))
+                .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+                .padding(.horizontal, 5).padding(.vertical, 2)
+                .background(Capsule().fill(scheme == .dark ? Color.white : Color(white: 0.12))).fixedSize()
+        case .guideNumber: GuideNumber(n: 1)
         }
     }
 

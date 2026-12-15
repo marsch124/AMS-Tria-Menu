@@ -1,26 +1,126 @@
 import Foundation
 
-struct GuideSection: Identifiable { let id = UUID(); let title: String; let body: String }
 struct Release: Identifiable { let id = UUID(); let version: String; let date: String; let items: [String] }
 /// What is drawn next to a sign's meaning.
-enum SignKind { case waveGreen, waveGrey, markSport, markMoon, pillToDo, tickDone, wordMissed, bodyCard, todayLine, yesterdayLine, green, blue, purple, weekBar, buttonFull }
+enum SignKind { case waveGreen, waveGrey, markSport, markMoon, pillToDo, tickDone, wordMissed, bodyCard, todayLine, yesterdayLine, green, blue, purple, weekBar, buttonFull, dash, bigCapsule, guideNumber }
 struct GuideSign: Identifiable { let id = UUID(); let kind: SignKind; let name: String; let meaning: String }
 
 enum Guide {
+    // 0.4.7: each part is a picture of the real screen (invented values, made by Tools/guide-pictures.py)
+    // and a few lines of one sentence each. Every detail that left the guide is in Docs/SPEC.md.
     static let howItWorks: [GuideSection] = [
-        GuideSection(title: "What this app is for", body: "AMS Triathlon Training runs on the Mac as an iPad app, and an iPad app cannot put anything in the menu bar. AMS Tria Menu does that part. It is a separate, tiny app that puts today's training and your Body Battery one click away, under a small icon in the menu bar.\n\nIt lives in the menu bar at the top of the screen and has no Dock icon. It only reads. It never changes your plan."),
-        GuideSection(title: "The menu bar", body: "You see one small icon and nothing beside it: the training wave. It is a thin line with two blocks, drawn small so it takes little room in the menu bar.\n\nThe wave is pale green while the app has today's note from Triathlon. It is grey while there is no note for today yet.\n\nThe wave does not change with the session, and there is no number beside it. What is to do, what is done and your Body Battery are one click away, in the panel. Rest the pointer on the wave and it says them in words.\n\nA click opens the panel.\n\nA right click (or a control-click) is the Peek, and since 0.4.3 a short menu opens under the wave at the same time: first, in grey, the same words (for example \"Run 45 min \u{00B7} Body Battery 62\"), then \"Settings\u{2026}\", and last \"Quit AMS Tria Menu\", which ends the app. The wave rolls once, like a small ripple, and the app asks for fresh numbers at once. For 4 seconds, words stand beside the wave: the first session still to do today, then a dot, then your Body Battery. For example \"Run 45 min \u{00B7} 62\". Then the words fold away and the wave stands alone again.\n\nThe words say: the session still to do, for example \"Run 45 min\"; \"Done\" when nothing is left and at least one session is done; \"Rest day\" on a rest day or when nothing is planned; \"No note yet\" when there is no note for today. After the dot comes the Body Battery number, or a dash when it is not known.\n\nA second right click while the words show starts the 4 seconds again.\n\nThere is no menu any more. \"Open Triathlon\" is the green button in the panel. Settings is the gear in the panel. \"Refresh now\" is a button in Settings, and the right click does the same."),
-        GuideSection(title: "The panel", body: "At the top are the small app tile (the white training wave on green), the name, the version and the gear button for Settings.\n\nBelow it come, from top to bottom: Today, Tomorrow, This week and the Body Battery card. At the bottom is one green button, \"Open Triathlon\", which brings the Triathlon app to the front.\n\nThe panel opens under the wave and is 300 wide. The tile in the panel keeps its three blocks; only the wave in the menu bar has two."),
-        GuideSection(title: "Today's sessions", body: "The green heading says the day, for example \"Today \u{00B7} Tue 1 Dec\". Under it is one row for each session.\n\nA row shows the sport's mark, then the sport with its length right beside it, for example \"Run 45 min\". At the right end is a small filled pill \"to do\" in the sport's colour, or a green tick with \"done\", or the grey word \"missed\". Under that, in small grey words, stands the session's title.\n\nA click on a row opens that session in AMS Triathlon Training. The grey line under the rows says so.\n\nOn a rest day there is one row with the moon and \"Rest day\".\n\nIf there is no note for today, grey words say why. For example: \"No note for today yet. Triathlon writes it when it opens.\", or that Triathlon is not on this Mac, or that the Mac did not let the app read the note."),
-        GuideSection(title: "Tomorrow and this week", body: "\"Tomorrow\" has a blue heading. It names tomorrow's first session, for example \"Bike, 1 h 10 min\", or \"Rest day\". It is missing when nothing is planned.\n\n\"This week\" has a purple heading. It says, for example, \"40 min done of 3 h 35 min planned\". Under it a slim purple bar is filled to that share."),
-        GuideSection(title: "Body Battery", body: "The pink card has white words. At the top it shows \"Body Battery\" with the number right beside it, and at the right small words such as \"watch synced 15:09\". That is when your watch last sent its readings. When it was not today, the weekday stands in front of the time.\n\nUnder that is a curve as wide as the card. Today is a white line with a dot at the newest reading, and the ground under it is softly filled. Yesterday is a thin dark plum line with the word \"yesterday\". The curve runs from midnight to midnight. The small figures 06, 12 and 18 under it are the hours. The bottom line is 0 and the top of the card is 100.\n\nThe curve is only as fine as the watch's syncs. The watch sends its readings a few times a day, so the line has few corners."),
-        GuideSection(title: "Where the figures come from", body: "Today's sessions, tomorrow and the week come from a small note that AMS Triathlon Training (2.8 or newer) writes on this Mac. It writes it each time it opens and when the plan changes. AMS Tria Menu reads the note once a minute.\n\nThe note counts only for its own day, so you never see yesterday's session. A note older than 36 hours is not used either.\n\nBody Battery comes from your own AMS Garmin Bridge Board, running on this Mac. They are the same numbers the Board shows. The app asks it every 30 minutes, and when the panel opens if the last answer is more than 5 minutes old. It asks so rarely because each answer makes the Board ask Garmin more than a dozen questions, and Body Battery only changes when the watch syncs. No Garmin key is kept in this app.\n\nIf the Board does not answer, the app shows Body Battery as AMS Triathlon Training last read it, with the small words \"as Triathlon last read it\". If neither is there, you see a dash and \"Garmin Board not answering\".\n\nEarly in the day the Board may answer but have nothing for today yet, because the watch has not synced. Then you see a dash and \"no reading yet today\". The app never shows yesterday's number as today's.\n\nYesterday's line is the one AMS Triathlon Training read (the same line as on its Body page). If that is missing, the app uses its own memory of yesterday. It keeps the last three days' curves on this Mac only.\n\nNothing leaves the Mac. The app never contacts Garmin or the internet."),
-        GuideSection(title: "Open Triathlon quietly", body: "Triathlon writes today's note only when it opens. So the app can open Triathlon for you, in the background: hidden, never in front, with no window. The note is there a few seconds later.\n\nIt does this when there is no note for today, which is each morning or after midnight. While a session is still to do, it does it again every 30 minutes. About 20 seconds after it opened Triathlon, once the note is written, it closes that same hidden copy again. So no hidden Triathlon is left behind to fall asleep. That way a session you log on the iPhone turns into the green tick here.\n\nIt never closes a Triathlon that is already running, so it never touches one you opened yourself, whether it is in front, behind other windows or hidden. If you bring its hidden copy to the front within those 20 seconds, it is left open too. While the Mac sleeps (lid closed, screens asleep) it does not open Triathlon at all. It waits until the Mac is awake.\n\nOne exception: a Triathlon that is stuck at its very first start. The app checks once a minute whether a running Triathlon has finished starting. A normal start takes a few seconds. If the same copy is still starting after 5 minutes, with the Mac awake the whole time, the app ends it. It holds nothing yet, so nothing is lost. A sleep starts the count again. With the switch on, the app then opens Triathlon hidden again, so the note comes back (not while a fresh update waits for its first start, below). With it off, you open Triathlon yourself. A Triathlon that finished starting is never touched.\n\nWhen everything is done, or it is a rest day, the app leaves Triathlon alone.\n\nIf a try brings no note, the app waits 20 minutes before the next.\n\nThe switch is in Settings and is on at first. With it off, the grey wave and the words \"No note for today yet\" stay until you open Triathlon yourself. A right click on the wave (the Peek) still refreshes at once.\n\nOn the Mac, Triathlon cannot log a session. Only the iPhone logs. So there is no \"done\" button here. A click only opens the session.\n\nRight after a TestFlight update it waits: the first start of a new Triathlon shows TestFlight\u{2019}s welcome page, and a hidden Triathlon would hang there. The panel then says \"Triathlon has a new version. Open it once with the green button below\". Open it once yourself; after that it runs by itself again."),
-        GuideSection(title: "First start", body: "Nothing to set up. The app starts reading as soon as it runs. \"Open at login\" starts switched off. You switch it on in Settings.\n\nOn this Mac the app read Triathlon's note without any question, because both apps are yours. Should the Mac ever ask whether \"AMS Tria Menu\" may access data from other apps, answer Allow. If it was refused, the panel says so, and you can allow it in System Settings, under Privacy & Security."),
-        GuideSection(title: "Settings", body: "Open Settings with the gear button in the panel. It has three tabs: \"Settings\", \"How it works\" and \"What's new\". At the bottom of every tab are the version, \"Quit AMS Tria Menu\" and the green \"Done\" button. The Escape key also closes the window.\n\nThe \"Settings\" tab has \"Open at login\". It starts switched off. While it is on, the app is in the Mac's login list (System Settings, Login Items) and opens at every login. A second helper, the keeper, also opens it again if it ever stops unexpectedly. It does not do that after Quit.\n\nIt has \"Open Triathlon quietly\", with two lines that say what it does: that Triathlon writes today's note only when it opens, that the app opens it in the background and closes it again once the note is written, that it never touches a Triathlon you opened yourself, and that it waits while the Mac sleeps. The lines also say that a Triathlon stuck at its start for 5 minutes is ended and opened again.\n\nIt has a section \"Where the figures come from\" with two lines. The first says when Triathlon wrote today's note. The second says that Body Battery comes from the Garmin Board, and when the watch last synced.\n\nUnder them is the button \"Refresh now\". It reads today's note again and asks the Garmin Board at once, without waiting for the next time. It also lets Triathlon write its note afresh. While it works, the button says \"Refreshing\u{2026}\".\n\nOnly one copy of the app runs. The copy that started first stays."),
-        GuideSection(title: "A place in sight", body: "A new menu bar item can land behind the notch when the bar is full. So the app picks a place in sight when it starts for the first time.\n\nIf the Mac ever pushes the wave out of sight, to the far left, the app puts it back after 10 seconds."),
-        GuideSection(title: "Good to know: the limits", body: "The app only knows what AMS Triathlon Training has written down and what the Garmin Board says. It cannot see your watch itself.\n\nBody Battery is only as fresh as your watch's last sync. The curve has a corner for each reading, so a few readings a day make a simple line.\n\nThere is no \"done\" button on the Mac. Only the iPhone logs a session.\n\nThere are no notifications and no large graph window.\n\nThe app needs AMS Triathlon Training 2.8 or newer on this Mac, and the AMS Garmin Bridge Board for Body Battery."),
+        GuideSection(title: "What this app is for", lines: [
+            L("AMS Triathlon Training runs on the Mac as an iPad app, and an iPad app cannot put anything in the menu bar."),
+            L("AMS Tria Menu is a tiny separate app that does it: today\u{2019}s training and your Body Battery, one click away."),
+            L("It lives in the menu bar and has no Dock icon."),
+            L("It only reads. It never changes your plan."),
+        ]),
+        GuideSection(title: "The menu bar", picture: "menubar",
+                     marks: [GuideMark(1, 18, 9), GuideMark(2, 48, 9), GuideMark(3, 78, 9), GuideMark(4, 106, 9), GuideMark(5, 228, 9)],
+                     lines: [
+            N(1, "The pale green training wave: Triathlon\u{2019}s note for today is here. Click it for the panel."),
+            N(2, "The grey wave: there is no note for today yet."),
+            N(3, "A right click is the Peek: the wave rolls once and the app asks for fresh numbers."),
+            N(4, "For 4 seconds words stand beside it: the session still to do, a dot, your Body Battery."),
+            N(5, "\u{201C}Rest day\u{201D}, \u{201C}Done\u{201D} or \u{201C}No note yet\u{201D} says the rest."),
+            L("A dash after the dot means Body Battery is not known."),
+            L("Rest the pointer on the wave and it says the same in words."),
+            L("The right click also opens a short menu: the same words in grey, Settings and Quit AMS Tria Menu."),
+        ]),
+        GuideSection(title: "The panel", picture: "panel",
+                     marks: [GuideMark(1, 258, 23), GuideMark(2, 3, 50), GuideMark(3, 3, 157), GuideMark(4, 3, 194), GuideMark(5, 3, 252), GuideMark(6, 3, 378)],
+                     lines: [
+            N(1, "The gear opens Settings."),
+            N(2, "Today: one row for each session."),
+            N(3, "Tomorrow: the first session of tomorrow."),
+            N(4, "This week: the time done of the time planned."),
+            N(5, "The pink card is your Body Battery."),
+            N(6, "The green button brings Triathlon to the front."),
+            L("The panel opens under the wave."),
+        ]),
+        GuideSection(title: "Today\u{2019}s sessions", picture: "today",
+                     marks: [GuideMark(1, 3, 12), GuideMark(2, 3, 42), GuideMark(3, 3, 84)],
+                     lines: [
+            N(1, "The green heading names the day."),
+            N(2, "A green tick with \u{201C}done\u{201D}: this session is done."),
+            N(3, "A filled pill \u{201C}to do\u{201D}, in the sport\u{2019}s colour: this session is still to do."),
+            L("Each row has the sport\u{2019}s mark, the sport with its length and the session\u{2019}s title in small grey words."),
+            L("A grey \u{201C}missed\u{201D} marks a session that was planned for today and not done."),
+            L("A click on a row opens that session in AMS Triathlon Training."),
+            L("A rest day has one row with the moon and \u{201C}Rest day\u{201D}."),
+        ]),
+        GuideSection(title: "When there is no note", picture: "nonote",
+                     marks: [GuideMark(1, 3, 52)],
+                     lines: [
+            N(1, "Grey words say why: Triathlon writes the note when it opens."),
+            L("Other grey words: Triathlon is not on this Mac, the Mac did not let the app read the note, or Triathlon has a new version to open once."),
+            L("The app can open Triathlon quietly for you (see \u{201C}Open Triathlon quietly\u{201D})."),
+        ]),
+        GuideSection(title: "Tomorrow and this week", picture: "tomorrow",
+                     marks: [GuideMark(1, 3, 11), GuideMark(2, 3, 48), GuideMark(3, 3, 78)],
+                     lines: [
+            N(1, "Tomorrow names the first session of tomorrow, or \u{201C}Rest day\u{201D}."),
+            N(2, "This week says how much time is done of the time planned."),
+            N(3, "The slim purple bar is filled to that share."),
+            L("Tomorrow is missing when nothing is planned."),
+        ]),
+        GuideSection(title: "Body Battery", picture: "bodybattery",
+                     marks: [GuideMark(1, 3, 31), GuideMark(2, 166, 31), GuideMark(3, 186, 94), GuideMark(4, 244, 58), GuideMark(5, 238, 112)],
+                     lines: [
+            N(1, "\u{201C}Body Battery\u{201D} and its number, from 0 to 100, or a dash when it is not known."),
+            N(2, "When your watch last sent its readings; the weekday stands before the time when it was not today."),
+            N(3, "The white line with a dot is today so far; the dot is the newest reading."),
+            N(4, "The thin dark line is yesterday."),
+            N(5, "The hours 06, 12 and 18; the curve runs from midnight to midnight."),
+            L("The watch syncs a few times a day, so the line has few corners."),
+        ]),
+        GuideSection(title: "Where the figures come from", lines: [
+            L("Today\u{2019}s sessions come from a note that AMS Triathlon Training (2.8 or newer) writes on this Mac; the app reads it once a minute."),
+            L("A note counts only for its own day, and never when it is older than 36 hours."),
+            L("Body Battery comes from your AMS Garmin Bridge Board on this Mac, every 30 minutes, and when the panel opens if the last answer is more than 5 minutes old."),
+            L("The app asks rarely because each Board answer makes the Board ask Garmin more than a dozen questions."),
+            L("When the Board is silent you see the reading as Triathlon last read it, or a dash with \u{201C}Garmin Board not answering\u{201D}."),
+            L("Early in the day you see a dash and \u{201C}no reading yet today\u{201D}."),
+            L("Yesterday\u{2019}s number is never shown as today\u{2019}s."),
+            L("Nothing leaves the Mac: no Garmin key is kept here and the app never contacts the internet."),
+        ]),
+        GuideSection(title: "Open Triathlon quietly", lines: [
+            L("Triathlon writes today\u{2019}s note only when it opens, so the app opens it hidden, never in front."),
+            L("It does so when there is no note for today, and every 30 minutes while a session is still to do."),
+            L("About 20 seconds later, once the note is written, it closes that same hidden copy again."),
+            L("It never touches a Triathlon you opened yourself, and it waits while the Mac sleeps."),
+            L("A Triathlon stuck at its start for 5 minutes is ended and, with the switch on, opened hidden again."),
+            L("Right after a TestFlight update it waits: open Triathlon once yourself with the green button."),
+            L("The switch is in Settings and is on at first."),
+            L("With it off the wave stays grey until you open Triathlon yourself."),
+            L("On the Mac Triathlon cannot log a session, so there is no \u{201C}done\u{201D} button here."),
+        ]),
+        GuideSection(title: "Settings", lines: [
+            L("The gear in the panel opens Settings, with three tabs: Settings, How it works and What\u{2019}s new."),
+            L("\u{201C}Open at login\u{201D} starts switched off."),
+            L("While it is on, a keeper also opens the app again after an unexpected stop, but not after Quit."),
+            L("\u{201C}Open Triathlon quietly\u{201D} is the switch described above."),
+            L("\u{201C}Where the figures come from\u{201D} says when the note was written and when the watch last synced."),
+            L("\u{201C}Refresh now\u{201D} reads the note again and asks the Board at once."),
+            L("The version, Quit AMS Tria Menu and the green Done button are at the bottom of every tab."),
+            L("Escape closes the window."),
+        ]),
+        GuideSection(title: "First start", lines: [
+            L("There is nothing to set up: the app starts reading at once."),
+            L("If the Mac asks whether AMS Tria Menu may access data from other apps, answer Allow."),
+            L("The app picks a place in sight in the menu bar, and puts the wave back after 10 seconds if the Mac pushes it out of sight."),
+            L("Only one copy of the app runs; the copy that started first stays."),
+        ]),
+        GuideSection(title: "Good to know: the limits", lines: [
+            L("The app only knows what AMS Triathlon Training wrote down and what the Garmin Board says."),
+            L("Body Battery is only as fresh as your watch\u{2019}s last sync."),
+            L("There is no \u{201C}done\u{201D} button, no notification and no large graph window."),
+            L("It needs AMS Triathlon Training 2.8 or newer, and the Garmin Bridge Board for Body Battery."),
+        ]),
     ]
+
+    private static func L(_ text: String) -> GuideLine { GuideLine(n: nil, text: text) }
+    private static func N(_ n: Int, _ text: String) -> GuideLine { GuideLine(n: n, text: text) }
 
     static let signs: [GuideSign] = [
         GuideSign(kind: .waveGreen, name: "Pale green wave in the menu bar", meaning: "The app has today's note from Triathlon. Click it for today's sessions and Body Battery."),
@@ -38,10 +138,20 @@ enum Guide {
         GuideSign(kind: .blue, name: "Blue heading", meaning: "Tomorrow."),
         GuideSign(kind: .purple, name: "Purple heading", meaning: "This week."),
         GuideSign(kind: .weekBar, name: "Slim purple bar", meaning: "How much of the week's planned time is done."),
+        GuideSign(kind: .dash, name: "A dash instead of a number", meaning: "Body Battery is not known: no reading yet today, or the Garmin Board does not answer."),
+        GuideSign(kind: .bigCapsule, name: "Small black or white capsule under a picture", meaning: "A click on the picture shows it bigger."),
+        GuideSign(kind: .guideNumber, name: "Numbered circle", meaning: "In How it works: the number on a picture is the number of the line that explains that place."),
         GuideSign(kind: .buttonFull, name: "A button in full colour", meaning: "The main thing to do on that screen."),
     ]
 
     static let whatsNew: [Release] = [
+        Release(version: "0.4.7", date: "15 Dec 2026", items: [
+            "Changed: How it works is now a picture guide. Before: 12 parts, all long paragraphs of text, no picture. Now: still 12 parts, but 6 of them show the real screen with invented values, by day and by night (the menu bar, the panel, Today\u{2019}s sessions, no note, Tomorrow and this week, Body Battery) and every part has 3 to 8 lines of one sentence each.",
+            "New: numbered circles on the pictures. The same number stands before the line that explains that place.",
+            "New: a click on a picture shows it bigger, in its own window with its circles and lines. A small black or white capsule \u{201C}Click to see it bigger\u{201D} under each picture says so. Done or Escape closes the window.",
+            "New: Signs in this app has 3 more signs, 16 before and 19 now: the dash instead of a number, the capsule under a picture and the numbered circle.",
+            "Every detail that left the guide is in the specification. Nothing in the app works differently, and the panel, the wave and the colours did not change.",
+        ]),
         Release(version: "0.4.6", date: "8 Dec 2026", items: [
             "New: How it works starts with a line, \"Course: learn it with a practice screen\". Click it and this app's course opens in the browser: a practice screen where you try every part without touching your own data. Before: How it works began with \"What this app is for\". Now: the course line comes first.",
             "Nothing else changed. No new marks or colours.",

@@ -30,7 +30,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let arguments = CommandLine.arguments
         // For checks: pictures of every screen with invented values, by day and by night.
         if let index = arguments.firstIndex(of: "--snapshots"), index + 1 < arguments.count {
-            Snapshots.write(to: URL(fileURLWithPath: arguments[index + 1]))
+            // 0.4.7: "--scale 3" makes the pictures for the guide (3 pixels a point); the default is 2.
+            var scale: CGFloat = 2
+            if let at = arguments.firstIndex(of: "--scale"), at + 1 < arguments.count, let value = Double(arguments[at + 1]) { scale = CGFloat(value) }
+            Snapshots.write(to: URL(fileURLWithPath: arguments[index + 1]), scale: scale)
+            NSApp.terminate(nil)
+            return
+        }
+        // For checks (0.4.7): prints every picture of How it works that is missing from the app, then quits. Nothing printed = all there.
+        if arguments.contains("--guide-check") {
+            for section in Guide.howItWorks {
+                guard let name = section.picture else { continue }
+                for dark in [false, true] where GuidePicture.image(name, dark: dark) == nil { print("missing: \(name) \(dark ? "night" : "day")") }
+            }
+            print("guide parts: \(Guide.howItWorks.count), with a picture: \(Guide.howItWorks.filter { $0.picture != nil }.count)")
             NSApp.terminate(nil)
             return
         }
@@ -148,8 +161,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 /// Pictures of every screen with invented values, for looking them over without the real menu bar.
 enum Snapshots {
+    nonisolated(unsafe) private static var scale: CGFloat = 2
     @MainActor
-    static func write(to folder: URL) {
+    static func write(to folder: URL, scale: CGFloat = 2) {
+        Self.scale = scale
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (scheme, tag) in [(ColorScheme.light, "day"), (ColorScheme.dark, "night")] {
             let back = scheme == .dark ? Color(white: 0.16) : Color(white: 0.96)
@@ -175,6 +190,10 @@ enum Snapshots {
                     .environment(\.colorScheme, scheme), folder.appendingPathComponent("settings-guide-whole-\(tag).png"))
             save(SettingsView(model: .sample(.toDo), scrolls: false, startTab: .news).frame(height: 900).background(back)
                     .environment(\.colorScheme, scheme), folder.appendingPathComponent("settings-news-whole-\(tag).png"))
+            if let part = Guide.howItWorks.first(where: { $0.picture == "panel" }) {
+                save(GuideViewerView(section: part, zoom: 1.4).background(back).environment(\.colorScheme, scheme),
+                     folder.appendingPathComponent("guide-viewer-\(tag).png"))
+            }
             let dark = scheme == .dark
             save(HStack(spacing: 18) {
                 Image(nsImage: settled(StatusItemController.image(known: true), dark: dark))
@@ -210,7 +229,7 @@ enum Snapshots {
     @MainActor
     private static func save<V: View>(_ view: V, _ url: URL) {
         let renderer = ImageRenderer(content: view)
-        renderer.scale = 2
+        renderer.scale = scale
         guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
               let bitmap = NSBitmapImageRep(data: tiff), let png = bitmap.representation(using: .png, properties: [:]) else { return }
         try? png.write(to: url)

@@ -1,4 +1,4 @@
-# AMS Tria Menu 0.4.6 (build 14, 8 Dec 2026) - Specification
+# AMS Tria Menu 0.4.7 (build 15, 15 Dec 2026) - Specification
 
 ## Purpose
 
@@ -80,10 +80,10 @@ Nothing to set up. On 26 Nov 2026 the installed app read Triathlon's note withou
 
 ## Settings window
 
-440 points wide. Three tabs: "Settings", "How it works", "What's new". At the bottom of every tab: "Version 0.4.6 (14)", "Quit AMS Tria Menu", and the full-colour "Done" button. Escape also closes the window.
+440 points wide. Three tabs: "Settings", "How it works", "What's new". At the bottom of every tab: "Version 0.4.7 (15)", "Quit AMS Tria Menu", and the full-colour "Done" button. Escape also closes the window.
 
 - Settings: "Open at login"; "Open Triathlon quietly" with two lines of explanation; the section "Where the figures come from" with two status lines (today's note: when Triathlon wrote it; Body Battery: from the Garmin Board, when the watch last synced).
-- How it works: a guide to the whole app, including the section "Signs in this app" (every mark and colour with its meaning). The text is in `App/Sources/Guide.swift`.
+- How it works: a picture guide to the whole app (12 parts, 6 with a picture), including the section "Signs in this app" (19 signs: every mark and colour with its meaning). See "How it works (the guide)" below. The words are in `App/Sources/Guide.swift`.
 - What's new: every version, newest first.
 
 ## Keeper and only one copy
@@ -94,6 +94,18 @@ Nothing to set up. On 26 Nov 2026 the installed app read Triathlon's note withou
 ## Place in the menu bar
 
 A new menu bar item can land behind the notch when the bar is full. At first start the app picks a place in sight: 236 points from the right edge. If the Mac saves a place above 1000 (the far-left group) and the item has been out of sight for 10 seconds, the app puts it back at that home place.
+
+## How it works (the guide)
+
+Since 0.4.7 (his rule of 27 Nov 2026: pictures and short lines, no paragraphs). Recipe of AMS SimCard Menu 0.4/0.4.1.
+
+- 12 parts: What this app is for, The menu bar*, The panel*, Today's sessions*, When there is no note*, Tomorrow and this week*, Body Battery*, Where the figures come from, Open Triathlon quietly, Settings, First start, Good to know: the limits (* = with a picture). Before 0.4.7: the same 12 parts, all paragraphs, no picture.
+- A part = title, one picture (day or night, following the Mac's look) and 3 to 8 lines of one sentence each. Pictures are the real screens drawn by the app's own picture mode (`--snapshots <folder> --scale 3`) with invented values; `Tools/guide-pictures.py` cuts them (boxes in points) into `App/Resources/Guide/guide-<name>-day|night.png` at 3 pixels a point (12 files, about 1 MB). Run it after a change to a screen, then `xcodegen generate`.
+- Numbered circles (`GuideMark(n, x, y)` in the picture's own points; black by day, white by night); the lines that belong to a circle start with the same number, the others with a dash. The circle is the sign "Numbered circle" in Signs in this app.
+- A click on a picture opens the part bigger in its own window (`GuideViewer`: picture up to 1.5 times, lines beside a tall picture or under a wide one; Done and Escape close it). Under each picture a small capsule "Click to see it bigger" says so. The size rule is `GuideZoom` in Core (tested: 1.5 with room, smaller to fit, never under half).
+- Identifiers: `guidePage`, `guidePart-<title>`, `guidePicture-<name>`, `guideViewer`, `guideViewerDone`, `guide-course`, `signs`.
+- Details that left the guide (they live here and in the sections above): the right-click menu (grey Peek words, Settings…, Quit AMS Tria Menu); that "Rest day", "Done" and "No note yet" are the Peek words for those states; the weekday before "watch synced" when the reading is not from today; the 36 hour limit of a note; the Board is asked every 30 minutes and on opening the panel when the last answer is older than 5 minutes, because one answer costs about 17 Garmin calls; "as Triathlon last read it" and "Garmin Board not answering"; yesterday's line from Triathlon or the app's own 3-day memory; the 20 minute wait after a try without a note; that the panel is 300 points wide and the tile keeps three blocks while the menu bar wave has two; that the Mac may ask once for access to other apps' data (answer Allow); the keeper after an unexpected stop but not after Quit; "Refresh now" also lets Triathlon write its note afresh.
+- Check hook: `--guide-check` prints missing guide pictures and the number of parts.
 
 ## Colours and signs
 
@@ -107,6 +119,9 @@ Each colour or mark means one thing:
 - Green tick: done. Nothing else is ever a tick.
 - Grey: nothing to do or nothing known. Never red.
 - Full-colour button: the main thing to do on that screen.
+- A dash in place of a number: Body Battery is not known.
+- Small black or white capsule under a guide picture: a click shows the picture bigger.
+- Numbered circle (black by day, white by night) in How it works: the number of the line that explains that place on the picture.
 
 ## What is remembered
 
@@ -114,7 +129,7 @@ On this Mac only: the switches "Open at login" and "Open Triathlon quietly", the
 
 ## What is tested
 
-Thirteen small rule tests in `Core/Tests/TriaMenuCoreTests/RulesTests.swift` (all values invented), run with `swift test --package-path Core`:
+Fourteen small rule tests: thirteen in `Core/Tests/TriaMenuCoreTests/RulesTests.swift` and one (`testGuideZoomIsOneAndAHalfWithRoomAndShrinksToFitButNotUnderHalf`, 0.4.7) in `GuideTests.swift` (all values invented), run with `swift test --package-path Core`:
 
 - reading the note (format, unknown fields, newer format, only its own day, 36 hours);
 - the words (session lengths, hover text, "watch synced" with and without the weekday);
@@ -123,7 +138,10 @@ Thirteen small rule tests in `Core/Tests/TriaMenuCoreTests/RulesTests.swift` (al
 - the quiet opening rule with its numbers (20 minutes, 30 minutes, 20 seconds; never while Triathlon runs, never while the Mac sleeps, close only its own hidden copy);
 - the stuck start (`testStuckStartEndsOnlyACopyThatNeverFinishesStarting`): only a copy that is still starting after 5 minutes awake is ended; a copy that finished starting, a sleep, or a new process number is not;
 - the fresh update (`testNoHiddenStartRightAfterAnUpdate`): a new build not yet started blocks the hidden start, also at Refresh now; unknown builds never block; the panel words change only in place of "No note for today yet".
-- the keeper's start order, the place repair and the one-copy rule.
+- the keeper's start order, the place repair and the one-copy rule;
+- the size of the bigger guide picture (`GuideZoom`).
+
+There is no screen-test target in this app; the guide is checked with `--guide-check` (all pictures present) and the pictures of `--snapshots` (including `guide-viewer-day|night.png`).
 
 ## Not in the app
 
@@ -134,6 +152,7 @@ Thirteen small rule tests in `Core/Tests/TriaMenuCoreTests/RulesTests.swift` (al
 
 ## Version history
 
+- 0.4.7 (15), 15 Dec 2026: How it works rebuilt as a picture guide (see "How it works (the guide)"). Before: 12 parts, all paragraphs. Now: 12 parts, 6 with a picture of the real screen by day and night, 3 to 8 one-sentence lines each, numbered circles, a click shows a picture bigger. Signs in this app: 16 before, 19 now (dash, capsule, numbered circle). `--snapshots` takes `--scale`; new hook `--guide-check`. No change in behaviour, panel or colours.
 - 0.4.6 (14), 8 Dec 2026: How it works starts with one line, "Course: learn it with a practice screen" (identifier `guide-course`), which opens the course in the browser: https://claude.ai/artifact/AeJFiT6ye2k7Kg38fJ4bMw. No new marks or colours.
 - 0.4.5 (13), 8 Dec 2026: the menu bar item is narrower. Before: length 18 points (wave 12 + `edgeRoom` 6); the Mac adds its own gap to a fixed length, so 26 points wide on screen at gap 8 and 20 at gap 2, more empty space than any other icon (he said it "takes too much space"). Now: `edgeRoom` 0, length 12, so 14 points wide at gap 2 (set on his Mac 8 Dec) and 20 at gap 8; 6 points narrower, also with the Peek words. The wave is drawn as before (two blocks, thin pale-green line). Review: the wave's line ends 0.3 point inside the item at both sides (corners 0.93 to 11.07 of 12, half stroke 0.63), so nothing is clipped; the roll moves corners only up and down; click target, popover anchoring (`button.bounds`) and `keepInSight` do not depend on the length. No new test (13 rule tests as before). No new marks or colours. The guide's What's new and this specification describe it.
 - 0.4.4 (12), 7 Dec 2026: bug fix. Before: after a TestFlight update the app opened the new Triathlon hidden; its first start waits on TestFlight's welcome page, which a hidden app never shows, so it hung ("not responding" at his click, 7 Dec 14:36); the 5-minute stuck rule ended it and opened it hidden again, into the same wait. Now: no hidden start until the new build has started once; the panel asks him to open it once. Also looks for "/Applications/AMS Triathlon Training.app" first.
@@ -154,6 +173,8 @@ Thirteen small rule tests in `Core/Tests/TriaMenuCoreTests/RulesTests.swift` (al
 
 - `--snapshots <folder>`: pictures of every screen with invented values, by day and by night.
 - `--read`: prints what the app reads right now (green or grey wave, Body Battery, the note's day and states, the Body Battery source). Opens nothing.
+- `--snapshots <folder> --scale 3` (0.4.7): the same pictures at 3 pixels a point (used by `Tools/guide-pictures.py`).
+- `--guide-check` (0.4.7): prints missing guide pictures and the number of parts, then quits.
 - `--refresh`: tells the running copy to do "Refresh now".
 - `--open-at-login on|off|status`.
 - `--right-menu-items` (back in 0.4.3): prints the clickable titles of the right-click menu, then quits.
