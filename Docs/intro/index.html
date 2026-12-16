@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap">
 <style>
 /* Layout: chapter rail on the left, coach + a pretend Mac on the right. Reusable tour engine: LESSONS + a small simulator.
-   Based on the AMS Fan Menu tour engine. Written for AMS Tria Menu 0.4. Update this tour in the release that changes a taught screen.
+   Based on the AMS Fan Menu tour engine. Written for AMS Tria Menu 0.4.7. Update this tour in the release that changes a taught screen.
    Every pretend-screen class starts with tm- so it can never clash with the engine's own classes. */
 :root {
   --bg: #F3F6FA; --panel: #FFFFFF; --fg: #17212B; --muted: #5F6C7A; --line: #DCE3EB;
@@ -173,6 +173,23 @@ svg.g { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: rou
 .tm-sign > i u { display: block; text-decoration: none; width: 12px; height: 12px; border-radius: 50% }
 .tm-rel h5 { color: var(--t-purple) } .tm-rel p { padding-left: 4px }
 .tm-guide h5 { color: var(--t-blue) }
+.tm-gl { display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 } .tm-gl > span:not(.tm-gn) { flex: 1 }
+.tm-gn { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #1b1b1b; color: #fff; font: 700 9.5px var(--f-body); flex: none; box-shadow: 0 0 0 1.5px #fff; margin-top: 1px }
+:root[data-theme="dark"] .tm-gn { background: #fff; color: #000; box-shadow: 0 0 0 1.5px #000 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tm-gn { background: #fff; color: #000; box-shadow: 0 0 0 1.5px #000 } }
+.tm-gpic { position: relative; display: block; width: 100%; text-align: left; font: inherit; font-size: 11.5px; color: var(--win-fg); background: rgba(127,127,127,.1); border: 1px solid var(--line); border-radius: 9px; padding: 12px 10px 24px; margin: 4px 0; cursor: pointer }
+.tm-gpic .tm-gcap { position: absolute; right: 6px; bottom: 5px; background: #1b1b1b; color: #fff; font: 600 9px var(--f-body); padding: 2px 7px; border-radius: 9px }
+:root[data-theme="dark"] .tm-gpic .tm-gcap { background: #fff; color: #000 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tm-gpic .tm-gcap { background: #fff; color: #000 } }
+.tm-gb { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 3px 0; line-height: 1.3 }
+.tm-gb .tm-gcard { background: var(--t-pink); color: #fff; border-radius: 8px; padding: 6px 8px; font-weight: 600; display: flex; gap: 8px; align-items: center; width: 100% }
+.tm-zoom { position: absolute; left: 150px; top: 30px; width: 520px; max-height: 500px; overflow: auto; background: var(--win); color: var(--win-fg); border: 1px solid var(--line); border-radius: 11px; box-shadow: var(--shadow); padding: 14px; z-index: 45; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; line-height: 1.35 }
+.tm-zoom h4 { margin: 0; font-size: 15px; color: var(--t-blue) }
+.tm-zoom .tm-gpic { cursor: default; font-size: 13px; padding: 14px 12px }
+.tm-rmenu { position: absolute; right: 70px; top: 26px; width: 210px; background: var(--win); color: var(--win-fg); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 4px; z-index: 30; display: flex; flex-direction: column; font-size: 13px }
+.tm-rmenu > * { padding: 3px 9px; border-radius: 5px; border: 0; background: none; font: inherit; color: inherit; text-align: left }
+.tm-rmenu > span { color: var(--win-muted) } .tm-rmenu hr { border: 0; border-top: 1px solid var(--line); margin: 3px 0; padding: 0 }
+.tm-rmenu > button { cursor: pointer } .tm-rmenu > button:hover { background: var(--accent); color: #fff }
 
 .tm-toast { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: var(--good); color: #fff; font: 600 13px var(--f-body); padding: 7px 14px; border-radius: 20px; z-index: 50; animation: fmpop .3s; white-space: nowrap; max-width: 90% }
 :root[data-theme="dark"] .tm-toast { color: #10200F }
@@ -249,7 +266,7 @@ const REST = { key: 'rest', sport: 'rest', word: 'Rest day', len: '', title: '',
 const BODY_TODAY = [[0, .3], [.12, .55], [.28, .78], [.45, .6], [.62, .44]];
 const BODY_YEST = [[0, .34], [.1, .52], [.27, .88], [.5, .62], [.7, .4], [.9, .2], [1, .3]];
 const START = () => ({
-  panel: false, settings: false, spage: 'settings', peek: '', roll: false,
+  panel: false, settings: false, spage: 'settings', peek: '', roll: false, rmenu: false, zoom: '', updated: false,
   note: true, sessions: [{ ...SWIM }, { ...RUN }], tomorrow: 'Bike, 1 h 10 min', week: '40 min done of 3 h 35 min planned', weekShare: 40 / 215,
   src: 'board', quiet: true, login: false, busy: false, practice: [], toast: '',
 });
@@ -271,7 +288,8 @@ const hoverWords = () => {
   return first + '\n' + (battery() != null ? `Body Battery ${battery()}` : 'Body Battery not known');
 };
 const smallWords = () => ({ board: 'watch synced 14:55', triathlon: 'as Triathlon last read it', waiting: 'no reading yet today', none: 'Garmin Board not answering' })[S.src];
-const noteLine = () => S.note ? 'Written by Triathlon at 07:12.' : 'No note for today yet. Triathlon writes it when it opens.';
+const NOTE_NEW = 'Triathlon has a new version. Open it once with the green button below; after that the note comes back by itself.';
+const noteLine = () => S.note ? 'Written by Triathlon at 07:12.' : S.updated ? NOTE_NEW : 'No note for today yet. Triathlon writes it when it opens.';
 const bodyLine = () => ({ board: 'From the Garmin Board on this Mac. Watch synced 14:55.', triathlon: 'The Garmin Board is not answering. Shown as Triathlon last read it.',
   waiting: 'The Garmin Board answers, but it has no reading for today yet. It comes when the watch has synced.', none: 'The Garmin Board is not answering, and Triathlon has no reading for today.' })[S.src];
 
@@ -299,12 +317,12 @@ function panelHTML() {
   const rest = S.sessions.length === 1 && S.sessions[0].state === 'rest';
   let today = `<div class="tm-hd" style="color:var(--t-green)" data-t="today">${S.note ? 'Today · Tue 1 Dec' : 'Today'}</div>`;
   if (S.note) today += S.sessions.map(sessionRow).join('') + (S.sessions.some(s => s.state !== 'rest') ? `<div class="tm-hint" data-t="hint">Click a session to open it in Triathlon</div>` : '');
-  else today += `<div class="tm-quiet" data-t="nonote">No note for today yet. Triathlon writes it when it opens.</div>`;
+  else today += `<div class="tm-quiet" data-t="nonote">${S.updated ? NOTE_NEW : 'No note for today yet. Triathlon writes it when it opens.'}</div>`;
   const tom = S.note ? `<div class="tm-blk" style="gap:1px" data-t="tomorrow"><div class="tm-hd" style="color:var(--t-blue)">Tomorrow</div><div class="tm-line">${esc(S.tomorrow)}</div></div>` : '';
   const wk = S.note ? `<div class="tm-blk" style="gap:2px" data-t="week"><div class="tm-hd" style="color:var(--t-purple)">This week</div><div class="tm-line">${esc(S.week)}</div><div class="tm-weekbar"><i style="width:${Math.max(S.weekShare * 100, 2)}%"></i></div></div>` : '';
   const num = battery() == null ? '–' : battery();
   const card = `<div class="tm-card" data-t="bcard"><div class="tm-ctop"><span class="tm-cap">Body Battery</span><span class="tm-bnum">${num}</span><span class="tm-sp"></span><span class="tm-small">${smallWords()}</span></div>${curveSVG()}</div>`;
-  return `<div class="tm-panel" data-t="panel"><div class="tm-ph" data-t="head">${tile(22)}<b>AMS Tria Menu</b><span>0.4</span><span class="tm-sp"></span><button class="tm-gear" data-act="gear" data-t="gear" aria-label="Settings" title="Settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${GEAR}</svg></button></div>
+  return `<div class="tm-panel" data-t="panel"><div class="tm-ph" data-t="head">${tile(22)}<b>AMS Tria Menu</b><span>0.4.7</span><span class="tm-sp"></span><button class="tm-gear" data-act="gear" data-t="gear" aria-label="Settings" title="Settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${GEAR}</svg></button></div>
     <div class="tm-blk">${today}</div>${tom}${wk}${card}<button class="tm-main" data-act="open-tri" data-t="openbtn">Open Triathlon</button></div>`;
 }
 
@@ -332,6 +350,9 @@ const SIGNS = [
   ['yest', 'Thin dark line', 'Yesterday’s Body Battery.'],
   ['g', 'Green heading', 'Today.'], ['b', 'Blue heading', 'Tomorrow.'], ['p', 'Purple heading', 'This week.'],
   ['bar', 'Slim purple bar', 'How much of the week’s planned time is done.'],
+  ['dash', 'A dash instead of a number', 'Body Battery is not known: no reading yet today, or the Garmin Board does not answer.'],
+  ['cap', 'Small black or white capsule under a picture', 'A click on the picture shows it bigger.'],
+  ['num', 'Numbered circle', 'In How it works: the number on a picture is the number of the line that explains that place.'],
   ['btn', 'A button in full colour', 'The main thing to do on that screen.'],
 ];
 const swatch = k => ({
@@ -348,38 +369,64 @@ const swatch = k => ({
   yest: `<s style="background:var(--t-pink);display:grid;place-items:center"><svg viewBox="0 0 34 14" style="width:28px;height:14px;stroke:none"><path d="M3 7h22" style="stroke:var(--t-plum)" stroke-width="1.3" stroke-linecap="round"/></svg></s>`,
   g: `<u style="background:var(--t-green)"></u>`, b: `<u style="background:var(--t-blue)"></u>`, p: `<u style="background:var(--t-purple)"></u>`,
   bar: `<span class="tm-weekbar" style="width:28px;margin:0"><i style="width:40%"></i></span>`,
+  dash: `<b style="font-size:17px;color:var(--t-pink)">–</b>`,
+  cap: `<span class="tm-gcap" style="position:static;background:#1b1b1b;color:#fff;font:600 8px var(--f-body);padding:2px 6px;border-radius:9px">Click</span>`,
+  num: `<span class="tm-gn" style="margin:0">1</span>`,
   btn: `<s style="background:#00875A"></s>`,
 })[k];
 const GUIDE = [
-  ['What this app is for', 'AMS Triathlon Training runs on the Mac as an iPad app, and an iPad app cannot put anything in the menu bar.'],
-  ['The menu bar', 'You see one small icon and nothing beside it: the training wave, a thin line with two blocks, pale green with today’s note. A right-click is the Peek: for 4 seconds, words stand beside the wave, the next session and Body Battery.'],
-  ['The panel', 'At the top are the small app tile (the white training wave on green), the name, the version and the gear button for Settings.'],
-  ['Today\'s sessions', 'The green heading says the day, for example “Today · Tue 1 Dec”. Under it is one row for each session.'],
-  ['Tomorrow and this week', '“Tomorrow” has a blue heading. It names tomorrow’s first session, for example “Bike, 1 h 10 min”, or “Rest day”.'],
-  ['Body Battery', 'The pink card has white words.'],
-  ['Where the figures come from', 'Today’s sessions, tomorrow and the week come from a small note that AMS Triathlon Training (2.8 or newer) writes on this Mac.'],
-  ['Open Triathlon quietly', 'Triathlon writes today’s note only when it opens.'],
-  ['First start', 'Nothing to set up. The app starts reading as soon as it runs.'],
-  ['Settings', 'Open Settings with the gear button in the panel.'],
-  ['A place in sight', 'A new menu bar item can land behind the notch when the bar is full.'],
-  ['Good to know: the limits', 'The app only knows what AMS Triathlon Training has written down and what the Garmin Board says.'],
+  { t: 'What this app is for', lines: ['AMS Triathlon Training runs on the Mac as an iPad app, and an iPad app cannot put anything in the menu bar.', 'AMS Tria Menu is a tiny separate app that does it: today’s training and your Body Battery, one click away.', 'It lives in the menu bar and has no Dock icon.', 'It only reads. It never changes your plan.'] },
+  { t: 'The menu bar', pic: 'menubar', lines: [[1, 'The pale green training wave: Triathlon’s note for today is here. Click it for the panel.'], [2, 'The grey wave: there is no note for today yet.'], [3, 'A right click is the Peek: the wave rolls once and the app asks for fresh numbers.'], [4, 'For 4 seconds words stand beside it: the session still to do, a dot, your Body Battery.'], [5, '“Rest day”, “Done” or “No note yet” says the rest.'], 'A dash after the dot means Body Battery is not known.', 'Rest the pointer on the wave and it says the same in words.', 'The right click also opens a short menu: the same words in grey, Settings and Quit AMS Tria Menu.'] },
+  { t: 'The panel', pic: 'panel', lines: [[1, 'The gear opens Settings.'], [2, 'Today: one row for each session.'], [3, 'Tomorrow: the first session of tomorrow.'], [4, 'This week: the time done of the time planned.'], [5, 'The pink card is your Body Battery.'], [6, 'The green button brings Triathlon to the front.'], 'The panel opens under the wave.'] },
+  { t: 'Today’s sessions', pic: 'today', lines: [[1, 'The green heading names the day.'], [2, 'A green tick with “done”: this session is done.'], [3, 'A filled pill “to do”, in the sport’s colour: this session is still to do.'], 'Each row has the sport’s mark, the sport with its length and the session’s title in small grey words.', 'A grey “missed” marks a session that was planned for today and not done.', 'A click on a row opens that session in AMS Triathlon Training.', 'A rest day has one row with the moon and “Rest day”.'] },
+  { t: 'When there is no note', pic: 'nonote', lines: [[1, 'Grey words say why: Triathlon writes the note when it opens.'], 'Other grey words: Triathlon is not on this Mac, the Mac did not let the app read the note, or Triathlon has a new version to open once.', 'The app can open Triathlon quietly for you (see “Open Triathlon quietly”).'] },
+  { t: 'Tomorrow and this week', pic: 'tomorrow', lines: [[1, 'Tomorrow names the first session of tomorrow, or “Rest day”.'], [2, 'This week says how much time is done of the time planned.'], [3, 'The slim purple bar is filled to that share.'], 'Tomorrow is missing when nothing is planned.'] },
+  { t: 'Body Battery', pic: 'bodybattery', lines: [[1, '“Body Battery” and its number, from 0 to 100, or a dash when it is not known.'], [2, 'When your watch last sent its readings; the weekday stands before the time when it was not today.'], [3, 'The white line with a dot is today so far; the dot is the newest reading.'], [4, 'The thin dark line is yesterday.'], [5, 'The hours 06, 12 and 18; the curve runs from midnight to midnight.'], 'The watch syncs a few times a day, so the line has few corners.'] },
+  { t: 'Where the figures come from', lines: ['Today’s sessions come from a note that AMS Triathlon Training (2.8 or newer) writes on this Mac; the app reads it once a minute.', 'A note counts only for its own day, and never when it is older than 36 hours.', 'Body Battery comes from your AMS Garmin Bridge Board on this Mac, every 30 minutes, and when the panel opens if the last answer is more than 5 minutes old.', 'When the Board is silent you see the reading as Triathlon last read it, or a dash with “Garmin Board not answering”.', 'Early in the day you see a dash and “no reading yet today”.', 'Yesterday’s number is never shown as today’s.', 'Nothing leaves the Mac: no Garmin key is kept here and the app never contacts the internet.'] },
+  { t: 'Open Triathlon quietly', lines: ['Triathlon writes today’s note only when it opens, so the app opens it hidden, never in front.', 'It does so when there is no note for today, and every 30 minutes while a session is still to do.', 'About 20 seconds later, once the note is written, it closes that same hidden copy again.', 'It never touches a Triathlon you opened yourself, and it waits while the Mac sleeps.', 'A Triathlon stuck at its start for 5 minutes is ended and, with the switch on, opened hidden again.', 'Right after a TestFlight update it waits: open Triathlon once yourself with the green button.', 'The switch is in Settings and is on at first.', 'With it off the wave stays grey until you open Triathlon yourself.', 'On the Mac Triathlon cannot log a session, so there is no “done” button here.'] },
+  { t: 'Settings', lines: ['The gear in the panel opens Settings, with three tabs: Settings, How it works and What’s new.', '“Open at login” starts switched off.', 'While it is on, a keeper also opens the app again after an unexpected stop, but not after Quit.', '“Refresh now” reads the note again and asks the Board at once.', 'The version, Quit AMS Tria Menu and the green Done button are at the bottom of every tab.', 'Escape closes the window.'] },
+  { t: 'First start', lines: ['There is nothing to set up: the app starts reading at once.', 'If the Mac asks whether AMS Tria Menu may access data from other apps, answer Allow.', 'The app picks a place in sight in the menu bar, and puts the wave back after 10 seconds if the Mac pushes it out of sight.', 'Only one copy of the app runs; the copy that started first stays.'] },
+  { t: 'Good to know: the limits', lines: ['The app only knows what AMS Triathlon Training wrote down and what the Garmin Board says.', 'Body Battery is only as fresh as your watch’s last sync.', 'There is no “done” button, no notification and no large graph window.', 'It needs AMS Triathlon Training 2.8 or newer, and the Garmin Bridge Board for Body Battery.'] },
 ];
+const gn = n => `<span class="tm-gn">${n}</span>`;
+const gline = l => Array.isArray(l) ? `<div class="tm-gl">${gn(l[0])}<span>${esc(l[1])}</span></div>` : `<div class="tm-gl"><span>${esc(l)}</span></div>`;
+/* A picture of the real screen, drawn small with invented values. Its numbered circles match the lines. */
+function gpicBody(k) {
+  const row = (m, t, mk) => `<div class="tm-gb"><span style="width:14px;color:var(--i-${m});display:inline-flex">${mark(m)}</span><b style="font-weight:600">${t}</b> ${mk}</div>`;
+  const pill = '<span class="tm-pill">to do</span>', dn = `<span class="tm-tick"><svg viewBox="0 0 24 24" aria-hidden="true">${TICK}</svg>done</span>`;
+  const card = '<div class="tm-gb"><div class="tm-gcard"><span>Body Battery</span><b style="font-size:16px">44</b><span style="margin-left:auto;font-weight:500;font-size:10.5px">watch synced 14:55</span></div></div>';
+  return ({
+    menubar: `<div class="tm-gb">${gn(1)}<span style="color:var(--t-wave);display:inline-flex;width:18px">${glyph(18, 1.5, WAVE2)}</span>${gn(2)}<span style="color:var(--win-muted);display:inline-flex;width:18px">${glyph(18, 1.5, WAVE2)}</span>${gn(3)}${gn(4)}<b>Run 45 min · 44</b>${gn(5)}<b>Rest day</b></div>`,
+    panel: `<div class="tm-gb"><b>AMS Tria Menu</b><span style="margin-left:auto">${gn(1)}</span></div><div class="tm-gb">${gn(2)}<b style="color:var(--t-green)">Today · Tue 1 Dec</b></div>${row('swim', 'Swim 40 min', dn)}${row('run', 'Run 45 min', pill)}<div class="tm-gb">${gn(3)}<b style="color:var(--t-blue)">Tomorrow</b> Bike, 1 h 10 min</div><div class="tm-gb">${gn(4)}<b style="color:var(--t-purple)">This week</b> 40 min done of 3 h 35 min planned</div>${card.replace('<div class="tm-gb">', '<div class="tm-gb">' + gn(5))}<div class="tm-gb">${gn(6)}<span class="tm-main" style="padding:3px 14px;border-radius:7px;background:#00875A;color:#fff;font-weight:600">Open Triathlon</span></div>`,
+    today: `<div class="tm-gb">${gn(1)}<b style="color:var(--t-green)">Today · Tue 1 Dec</b></div><div class="tm-gb">${gn(2)}${row('swim', 'Swim 40 min', dn)}</div><div class="tm-gb">${gn(3)}${row('run', 'Run 45 min', pill)}</div>`,
+    nonote: `<div class="tm-gb"><b style="color:var(--t-green)">Today</b></div><div class="tm-gb">${gn(1)}<span style="color:var(--win-muted)">No note for today yet. Triathlon writes it when it opens.</span></div>`,
+    tomorrow: `<div class="tm-gb">${gn(1)}<b style="color:var(--t-blue)">Tomorrow</b> Bike, 1 h 10 min</div><div class="tm-gb">${gn(2)}<b style="color:var(--t-purple)">This week</b> 40 min done of 3 h 35 min planned</div><div class="tm-gb">${gn(3)}<span class="tm-weekbar" style="width:200px"><i style="width:19%"></i></span></div>`,
+    bodybattery: `<div class="tm-gb">${gn(1)}<b>Body Battery 44</b>${gn(2)}<span>watch synced 14:55</span></div><div class="tm-gb">${gn(3)}<span>today so far (white line, dot)</span>${gn(4)}<span>yesterday (thin dark line)</span>${gn(5)}<span>06 · 12 · 18</span></div>`,
+  })[k];
+}
 const NEWS = [
-  ['0.4', 'The wave in the menu bar is smaller and paler. Before: three blocks, a bold line and a strong green, 28 points wide. Now: two blocks, a thin line and a pale green, 18 points wide. A right-click on the wave is now the Peek. Before: a short menu. Now: the wave rolls once, fresh numbers are asked for at once, and for 4 seconds words stand beside the wave, for example “Run 45 min · 62”. “Open Triathlon” is the panel’s green button, Settings is the gear, and “Refresh now” is a button in Settings.'],
-  ['0.3.3', 'The Body Battery card in the panel is a bit paler pink, as you asked. Before (0.3.2): a bright pink. Now: a paler pink, a little softer at night. The words on it are still white.'],
-  ['0.3.2', 'The Body Battery card in the panel is a lighter, brighter pink, as you asked. Before: a deep raspberry. Now: a bright pink, a little softer at night. The words on it are still white.'],
-  ['0.3.1', 'The app’s own icon is the wave now too: the white training wave on calm green. Before: a white medal on green.'],
-  ['0.3', 'The menu bar item is now one icon and nothing beside it: the training wave, the green line with three blocks from the icon of AMS Triathlon Training.'],
-  ['0.2', 'The Body Battery card has a new look. Before: the number large on the left and a small curve beside it. Now: “Body Battery” with the number right beside it at the top, and under it a curve as wide as the card.'],
-  ['0.1', 'New app: AMS Tria Menu, a small Mac menu bar app with no Dock icon. It shows today’s training and your Body Battery at a glance. It only reads and never changes your plan.'],
+  ['0.4.7', '15 Dec 2026', 'Changed: How it works is now a picture guide. Before: 12 parts, all long paragraphs of text, no picture. Now: still 12 parts, but 6 of them show the real screen with invented values, by day and by night. New: numbered circles on the pictures. New: a click on a picture shows it bigger, in its own window with its circles and lines. New: Signs in this app has 3 more signs, 16 before and 19 now.'],
+  ['0.4.6', '8 Dec 2026', 'New: How it works starts with a line, “Course: learn it with a practice screen”. Click it and this app’s course opens in the browser.'],
+  ['0.4.5', '8 Dec 2026', 'Changed: the wave takes less room in the menu bar. Before: the item was 18 points long. Now: 12 points, the width of the wave itself. The wave itself is drawn exactly as before.'],
+  ['0.4.4', '7 Dec 2026', 'Fixed: right after a TestFlight update, Triathlon hung at its start again. Now: after an update the app does not open Triathlon hidden until that new version has started once. New words in the panel for that case: “Triathlon has a new version. Open it once with the green button below; after that the note comes back by itself.”'],
+  ['0.4.3', '30 Nov 2026', 'New: a right click on the wave now also opens a short menu: the Peek words in grey, “Settings…” and “Quit AMS Tria Menu”. The Peek still happens.'],
+  ['0.4.2', '30 Nov 2026', 'Fixed: a Triathlon that got stuck at its very first step was taken for a running one, so no note came. Now: a Triathlon still starting after 5 minutes while the Mac is awake is ended, and with “Open Triathlon quietly” on, opened hidden again.'],
+  ['0.4.1', '27 Nov 2026', 'Fixed: Triathlon could close by itself when you opened it. Now: about 20 seconds after opening it hidden, once the note is written, the app closes that same copy again. It never closes a Triathlon that is already running.'],
+  ['0.4', '27 Nov 2026', 'The wave in the menu bar is smaller and paler. Before: three blocks and a bold line. Now: two blocks and a thin line. A right click on the wave is now the Peek: the wave rolls once, fresh numbers are asked for at once, and for 4 seconds words stand beside the wave, for example “Run 45 min · 62”.'],
+  ['0.3.3', '26 Nov 2026', 'The Body Battery card in the panel is a bit paler pink, as you asked. The words on it are still white.'],
+  ['0.3.2', '26 Nov 2026', 'The Body Battery card in the panel is a lighter, brighter pink, as you asked. Before: a deep raspberry.'],
+  ['0.3.1', '26 Nov 2026', 'The app’s own icon is the wave now too: the white training wave on calm green. Before: a white medal on green.'],
+  ['0.3', '26 Nov 2026', 'The menu bar item is now one icon and nothing beside it: the training wave.'],
+  ['0.2', '26 Nov 2026', 'The Body Battery card has a new look: “Body Battery” with the number right beside it at the top, and under it a curve as wide as the card.'],
+  ['0.1', '26 Nov 2026', 'New app: AMS Tria Menu, a small Mac menu bar app with no Dock icon. It shows today’s training and your Body Battery at a glance.'],
 ];
 const sw = (key, label, on, smalls) => `<div data-t="sw-${key}"><div class="tm-row"><b style="font-weight:500">${label}</b><span class="tm-sp"></span><button class="tm-sw ${on ? 'on' : ''}" data-act="sw" data-k="${key}" role="switch" aria-checked="${on}" aria-label="${label}"></button></div>${smalls.map(t => `<small>${t}</small>`).join('')}</div>`;
 function settingsPage() {
-  if (S.spage === 'guide') return `<div class="tm-guide" style="display:flex;flex-direction:column;gap:10px">${GUIDE.map(([t, b]) => `<div><h5>${esc(t)}</h5><p>${esc(b)}</p></div>`).join('')}
+  if (S.spage === 'guide') return `<div class="tm-guide" style="display:flex;flex-direction:column;gap:10px"><h5 data-t="course" style="margin:0">Course: learn it with a practice screen</h5>${GUIDE.map(g => `<div><h5>${esc(g.t)}</h5>${g.pic ? `<button class="tm-gpic" data-act="zoom" data-k="${g.pic}" data-t="gpic-${g.pic}" aria-label="Picture of ${g.pic}. Click to see it bigger">${gpicBody(g.pic)}<span class="tm-gcap">Click to see it bigger</span></button>` : ''}${g.lines.map(gline).join('')}</div>`).join('')}
     <div data-t="signs"><h5>Signs in this app</h5><div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">${SIGNS.map(([k, n, m]) => `<div class="tm-sign"><i>${swatch(k)}</i><span><b style="font-weight:600">${esc(n)}</b>: ${esc(m)}</span></div>`).join('')}</div></div></div>`;
-  if (S.spage === 'news') return `<div class="tm-rel" style="display:flex;flex-direction:column;gap:10px" data-t="newslist">${NEWS.map(([v, t]) => `<div><h5>${v} · 26 Nov 2026</h5><p>– ${esc(t)}</p></div>`).join('')}<small>The real list gives every change of every version, newest first.</small></div>`;
+  if (S.spage === 'news') return `<div class="tm-rel" style="display:flex;flex-direction:column;gap:10px" data-t="newslist">${NEWS.map(([v, d, t]) => `<div><h5>${v} · ${d}</h5><p>– ${esc(t)}</p></div>`).join('')}<small>The real list gives every change of every version, newest first.</small></div>`;
   return `${sw('login', 'Open at login', S.login, ['While this is on, the app also comes back by itself if it ever stops unexpectedly.'])}
-    ${sw('quiet', 'Open Triathlon quietly', S.quiet, ['Triathlon writes today’s note only when it opens. With this on, AMS Tria Menu opens Triathlon in the background, hidden and never in front, when there is no note for today, and again every 30 minutes while a session is still to do.', 'It never touches Triathlon while its window is showing. With this off, the wave stays grey until you open Triathlon yourself.'])}
+    ${sw('quiet', 'Open Triathlon quietly', S.quiet, ['Triathlon writes today’s note only when it opens. With this on, AMS Tria Menu opens Triathlon in the background, hidden and never in front, when there is no note for today, and again every 30 minutes while a session is still to do. It closes it again once the note is written.', 'It never touches a Triathlon you opened yourself, and waits while the Mac sleeps. A Triathlon stuck at its start for 5 minutes is ended (it holds nothing yet) and, with this on, opened again. With this off, the wave stays grey until you open Triathlon yourself.'])}
     <div data-t="sec-figures"><h5 style="font-size:14px;color:var(--t-green)">Where the figures come from</h5>
       <div class="tm-fig" style="margin-top:5px"><b>Today’s note</b><span>${esc(noteLine())}</span></div>
       <div class="tm-fig" style="margin-top:5px"><b>Body Battery</b><span>${esc(bodyLine())}</span></div>
@@ -388,10 +435,10 @@ function settingsPage() {
 }
 function settingsHTML() {
   return `<div class="tm-win tm-set" data-t="settings"><div class="tm-tb"><span class="tm-dots"><i data-act="close-settings"></i><i></i><i></i></span><span class="tm-ttl">AMS Tria Menu</span></div>
-    <div class="tm-sh">${tile(26)}<b>AMS Tria Menu</b><span>0.4</span></div>
+    <div class="tm-sh">${tile(26)}<b>AMS Tria Menu</b><span>0.4.7</span></div>
     <div class="tm-tabs">${[['settings', 'Settings'], ['guide', 'How it works'], ['news', 'What’s new']].map(([k, l]) => `<button class="t-${k} ${S.spage === k ? 'on' : ''}" data-act="spage" data-p="${k}" data-t="tab-${k}">${l}</button>`).join('')}</div>
     <div class="tm-pane">${settingsPage()}</div>
-    <div class="tm-sfoot">Version 0.4 (8)<span class="tm-sp"></span><button class="tm-mbtn" data-act="none">Quit AMS Tria Menu</button><button class="tm-mbtn prim" data-act="close-settings" data-t="done">Done</button></div></div>`;
+    <div class="tm-sfoot">Version 0.4.7 (15)<span class="tm-sp"></span><button class="tm-mbtn" data-act="none">Quit AMS Tria Menu</button><button class="tm-mbtn prim" data-act="close-settings" data-t="done">Done</button></div></div>`;
 }
 
 function renderStage() {
@@ -400,7 +447,7 @@ function renderStage() {
       <button class="tm-item ${S.panel ? 'open' : ''} ${S.roll ? 'roll' : ''}" data-act="item" data-t="item" aria-label="AMS Tria Menu, ${S.note ? 'pale green wave, today’s note is there' : 'grey wave, no note for today yet'}" style="color:${S.note ? 'var(--t-wave)' : 'var(--win-muted)'}">${glyph(18, 1.5, WAVE2)}${S.peek ? `<span class="tm-peek" data-t="peek">${esc(S.peek)}</span>` : ''}<span class="tm-tip">${esc(hoverWords()).replace('\n', '<br>')}</span></button>
       <span>Tue 1 Dec&nbsp; 15:05</span></div>`;
   const practice = S.practice.length ? `<div class="tm-practice" data-t="practice"><small>Practice box. It is not in the real app. It stands in for things that happen on your Mac.</small>${S.practice.map(k => `<button data-act="p-${k}" data-t="p-${k}">${PRACTICE[k]()}</button>`).join('')}</div>` : '';
-  st.innerHTML = `${bar}${S.panel ? panelHTML() : ''}${practice}${S.settings ? settingsHTML() : ''}${S.toast ? `<div class="tm-toast">${esc(S.toast)}</div>` : ''}`;
+  st.innerHTML = `${bar}${S.panel ? panelHTML() : ''}${S.rmenu ? rmenuHTML() : ''}${practice}${S.settings ? settingsHTML() : ''}${S.zoom ? zoomHTML() : ''}${S.toast ? `<div class="tm-toast">${esc(S.toast)}</div>` : ''}`;
   const np = st.querySelector('.tm-pane'); if (np) np.scrollTop = keep;
   markTarget();
 }
@@ -413,10 +460,18 @@ function peekWords() {
     w = todo ? `${todo.word} ${todo.len}` : some ? 'Done' : 'Rest day'; }
   return `${w} · ${num}`;
 }
+function rmenuHTML() {
+  const w = !S.note ? 'No note yet' : (() => { const todo = S.sessions.find(x => x.state === 'todo'); const some = S.sessions.some(x => x.state === 'done'); return todo ? `${todo.word} ${todo.len}` : some ? 'Done' : 'Rest day'; })();
+  return `<div class="tm-rmenu" data-t="rmenu"><span data-t="rm-words">${esc(w)} · Body Battery ${battery() == null ? '–' : battery()}</span><hr><button data-act="rm-settings" data-t="rm-settings">Settings…</button><hr><button data-act="rm-quit" data-t="rm-quit">Quit AMS Tria Menu</button></div>`;
+}
+function zoomHTML() {
+  const g = GUIDE.find(x => x.pic === S.zoom); if (!g) return '';
+  return `<div class="tm-zoom" data-t="zoomwin"><h4>${esc(g.t)}</h4><div class="tm-gpic" style="padding-bottom:14px">${gpicBody(g.pic)}</div>${g.lines.map(gline).join('')}<div style="text-align:right"><button class="tm-mbtn prim" data-act="zoom-close" data-t="zoom-done">Done</button></div></div>`;
+}
 /* The Peek: the wave rolls once, fresh numbers are asked for, words stand beside the wave for 4 seconds. */
 function peek() {
   clearTimeout(peek.h); clearTimeout(peek.r);
-  set({ panel: false, roll: true, peek: peekWords() }); renderStage(); emit('peek');
+  set({ panel: false, roll: true, rmenu: true, peek: peekWords() }); renderStage(); emit('peek');
   peek.r = later(() => { S.roll = false; renderStage(); }, 500);
   peek.h = later(() => { S.peek = ''; renderStage(); }, 4000);
 }
@@ -429,16 +484,21 @@ stage.addEventListener('mouseover', ev => { if (ev.target.closest('.tm-item')) e
 stage.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]');
   if (!el) {
+    if (S.rmenu) { S.rmenu = false; renderStage(); }
     if (S.panel && !ev.target.closest('.tm-panel, .tm-practice')) { S.panel = false; renderStage(); emit('panel-close'); }
     return; }
   const a = el.dataset.act, id = el.dataset.id;
   switch (a) {
-    case 'item': if (ev.ctrlKey) { peek(); break; }
+    case 'item': S.rmenu = false; if (ev.ctrlKey) { peek(); break; }
       set({ panel: !S.panel }); if (S.panel) set({ settings: false }); renderStage(); emit(S.panel ? 'panel-open' : 'panel-close'); break;
     case 'gear': set({ panel: false, settings: true, spage: 'settings' }); renderStage(); emit('settings'); break;
     case 'row': set({ panel: false }); renderStage(); toast('Triathlon opens that session (practice copy)'); emit('row', id); break;
     case 'open-tri': set({ panel: false }); renderStage(); toast('Triathlon comes to the front (practice copy)'); emit('open-tri'); break;
     case 'spage': S.spage = el.dataset.p; renderStage(); emit('tab', S.spage); break;
+    case 'rm-settings': set({ rmenu: false, panel: false, settings: true, spage: 'settings' }); renderStage(); emit('settings'); break;
+    case 'rm-quit': set({ rmenu: false }); renderStage(); toast('The app would end here (practice copy)'); emit('rm-quit'); break;
+    case 'zoom': set({ zoom: el.dataset.k }); renderStage(); emit('zoom'); break;
+    case 'zoom-close': set({ zoom: '' }); renderStage(); emit('zoom-close'); break;
     case 'close-settings': S.settings = false; renderStage(); emit('settings-close'); break;
     case 'sw': { const k = el.dataset.k; S[k] = !S[k]; renderStage(); emit('sw', { k, on: S[k] }); break; }
     case 'refresh':
@@ -454,7 +514,9 @@ stage.addEventListener('click', ev => {
 });
 document.addEventListener('keydown', ev => {
   if (ev.key !== 'Escape') return;
-  if (S.settings) { S.settings = false; renderStage(); emit('settings-close'); }
+  if (S.zoom) { S.zoom = ''; renderStage(); emit('zoom-close'); }
+  else if (S.rmenu) { S.rmenu = false; renderStage(); }
+  else if (S.settings) { S.settings = false; renderStage(); emit('settings-close'); }
   else if (S.panel) { S.panel = false; renderStage(); emit('panel-close'); }
 });
 
@@ -467,7 +529,10 @@ const LESSONS = [
     { kind: 'look', head: 'Pale green and grey', text: 'The wave is pale green while the app has today’s note from Triathlon. It is grey while there is no note for today yet. It does not change with the session, and there is no number beside it.', target: 'item', setup: () => scene({ note: false }) },
     { kind: 'try', head: 'Point at the wave', text: 'Move the pointer onto the wave and wait a moment.', target: 'item', setup: () => scene({}), wait: 'hover', ok: 'It says the sessions in words, here “Swim 40 min, done · Run 45 min, to do”, and under that “Body Battery 44”. A click opens the panel.' },
     { kind: 'try', head: 'A grey wave turns green', text: 'There is no note for today yet. Triathlon writes it when it opens. In the practice box, press “Triathlon writes today’s note”.', hint: 'With “Open Triathlon quietly” on, the real app opens Triathlon in the background for you.', target: 'p-write', setup: () => scene({ note: false, practice: ['write'] }), wait: 'note-written', ok: 'The wave is pale green now. The Mac’s own words said “No note for today yet” before.' },
-    { kind: 'try', head: 'Right-click the wave (the Peek)', text: 'Right-click the wave, or hold the control key and click it.', hint: 'No right button? The practice box has a button for it.', target: 'item', setup: () => scene({ practice: ['rclick'] }), wait: 'peek', ok: 'There is no menu. The wave rolled once, the app asked for fresh numbers at once, and for 4 seconds words stood beside the wave: the next session and your Body Battery, here “Run 45 min · 62”. Then they folded away. A second right-click while the words show starts the 4 seconds again.' },
+    { kind: 'try', head: 'Right-click the wave (the Peek)', text: 'Right-click the wave, or hold the control key and click it.', hint: 'No right button? The practice box has a button for it.', target: 'item', setup: () => scene({ practice: ['rclick'] }), wait: 'peek', robot: { type: 'rclick' }, ok: 'The wave rolled once, the app asked for fresh numbers at once, and for 4 seconds words stood beside the wave: the next session and your Body Battery, here “Run 45 min · 44”. Then they folded away. A second right-click while the words show starts the 4 seconds again. A short menu opened too.' },
+    { kind: 'look', head: 'The short menu', text: 'The right-click also opens a short menu under the wave: the same words in grey (here “Run 45 min · Body Battery 44”), “Settings…” and “Quit AMS Tria Menu”. The name shows which app you are about to end.', target: 'rmenu', setup: () => scene({ rmenu: true }) },
+    { kind: 'try', head: 'Settings… from the menu', text: 'In the short menu, choose “Settings…”.', target: 'rm-settings', setup: () => scene({ rmenu: true }), wait: 'settings', ok: 'Settings opens, the same as the gear in the panel does.' },
+    { kind: 'look', head: 'Words that mean the rest', text: 'The words beside the wave say “Run 45 min” (the session still to do), “Done” when nothing is left and at least one session is done, “Rest day” on a rest day, or “No note yet”. After the dot comes the Body Battery number, or a dash when it is not known.', target: 'item', setup: () => scene({ peek: 'Done · 44' }) },
     { kind: 'check', head: 'Quick check', text: 'The wave in the menu bar is grey. What does that mean?', answers: ['There is no note for today yet', 'Your Body Battery is low', 'It is a rest day'], right: 0, ok: 'Right. A rest day still has a note, so the wave stays green. Grey is never red; it only says nothing is known.', setup: () => scene({ note: false }) },
   ]},
   { title: 'The panel', icon: 'panel', steps: [
@@ -480,6 +545,7 @@ const LESSONS = [
     { kind: 'look', head: 'A rest day', text: 'One row with the moon and the words “Rest day”. The wave stays green, because the note is there.', target: 'row-rest', setup: () => scene({ panel: true, sessions: [{ ...REST }], tomorrow: 'Swim, 40 min' }) },
     { kind: 'look', head: 'Tomorrow and this week', text: '“Tomorrow” has a blue heading and names tomorrow’s first session, for example “Bike, 1 h 10 min”, or “Rest day”. “This week” has a purple heading and a slim purple bar, filled to the share that is done.', target: 'week', setup: () => scene(PANEL) },
     { kind: 'look', head: 'No note for today', text: 'Grey words say why. For example: “No note for today yet. Triathlon writes it when it opens.” Other words say that Triathlon is not on this Mac, or that the Mac did not let the app read the note.', target: 'nonote', setup: () => scene({ panel: true, note: false }) },
+    { kind: 'look', head: 'After a TestFlight update', text: 'Right after Triathlon got a new version, the grey words say: “Triathlon has a new version. Open it once with the green button below; after that the note comes back by itself.” The app does not open it hidden until that new version has started once.', target: 'nonote', setup: () => scene({ panel: true, note: false, updated: true }) },
     { kind: 'check', head: 'Quick check', text: 'What does a click on a session row do?', answers: ['It opens that session in Triathlon', 'It marks the session done', 'It changes the plan'], right: 0, ok: 'Right. The app only reads. It never marks or changes anything.', setup: () => scene(PANEL) },
   ]},
   { title: 'Body Battery', icon: 'pulse', steps: [
@@ -493,10 +559,15 @@ const LESSONS = [
   { title: 'Settings, How it works, What’s new', icon: 'gear', steps: [
     { kind: 'try', head: 'Open Settings', text: 'Press the gear in the panel.', target: 'gear', setup: () => scene(PANEL), wait: 'settings', ok: 'Settings opens in its own window with three tabs.' },
     { kind: 'look', head: 'The Settings tab', text: '“Open at login” (the app also comes back by itself if it ever stops unexpectedly), “Open Triathlon quietly”, and the section “Where the figures come from” with two lines: today’s note, and Body Battery.', target: 'sec-figures', setup: () => scene(SETTINGS_ON) },
-    { kind: 'try', head: 'Open Triathlon quietly', text: 'It is on at first. Switch it off.', hint: 'Triathlon writes today’s note only when it opens. On: the app opens it hidden, never in front, when there is no note, and again every 30 minutes while a session is to do. Off: the wave stays grey until you open Triathlon yourself.', target: 'sw-quiet', setup: () => scene(SETTINGS_ON), wait: 'sw', when: d => d.k === 'quiet' && !d.on, ok: 'Off. Switch it on again if you want the note to arrive by itself.' },
+    { kind: 'try', head: 'Open Triathlon quietly', text: 'It is on at first. Switch it off.', hint: 'Triathlon writes today’s note only when it opens. On: the app opens it hidden, never in front, when there is no note, and again every 30 minutes while a session is to do, and about 20 seconds later it closes that same hidden copy again. Off: the wave stays grey until you open Triathlon yourself.', target: 'sw-quiet', setup: () => scene(SETTINGS_ON), wait: 'sw', when: d => d.k === 'quiet' && !d.on, ok: 'Off. Switch it on again if you want the note to arrive by itself.' },
+    { kind: 'look', head: 'What “quietly” never does', text: 'It never touches a Triathlon you opened yourself, and it waits while the Mac sleeps. A Triathlon stuck at its start for 5 minutes is ended and, with the switch on, opened hidden again. Right after a TestFlight update it waits: open Triathlon once yourself with the green button.', target: 'sw-quiet', setup: () => scene(SETTINGS_ON) },
     { kind: 'try', head: 'Refresh now', text: 'Press “Refresh now” under “Where the figures come from”.', target: 'refresh', setup: () => scene(SETTINGS_ON), wait: 'refresh', ok: 'The app reads again and asks the Garmin Board at once. It says “Refreshing…” for a moment. It works even with the quiet switch off. A right-click on the wave (the Peek) asks for fresh numbers too.' },
-    { kind: 'try', head: 'How it works', text: 'Press the tab “How it works”.', target: 'tab-guide', setup: () => scene(SETTINGS_ON), wait: 'tab', when: d => d === 'guide', ok: 'A guide to the whole app, in short parts such as “The panel” and “Open Triathlon quietly”, and at the end “Signs in this app”.' },
-    { kind: 'try', head: 'What’s new', text: 'Press the tab “What’s new”.', target: 'tab-news', setup: () => scene({ ...SETTINGS_ON, spage: 'guide' }), wait: 'tab', when: d => d === 'news', ok: 'Every version, newest first, with what was before and what is now. The version also shows at the bottom: “Version 0.4 (8)”.' },
+    { kind: 'try', head: 'How it works', text: 'Press the tab “How it works”.', target: 'tab-guide', setup: () => scene(SETTINGS_ON), wait: 'tab', when: d => d === 'guide', ok: 'A guide to the whole app: first the line “Course: learn it with a practice screen”, which opens this course, then short parts such as “The panel” and “Open Triathlon quietly”, and at the end “Signs in this app”.' },
+    { kind: 'look', head: 'Pictures and numbers', text: 'Six parts show a picture of the real screen with invented values, by day and by night. A black or white numbered circle on a picture is the number of the line that explains that place. Under each picture a small capsule says “Click to see it bigger”.', target: 'gpic-menubar', setup: () => scene({ ...SETTINGS_ON, spage: 'guide' }) },
+    { kind: 'try', head: 'See a picture bigger', text: 'Click the picture of “The menu bar”.', target: 'gpic-menubar', setup: () => scene({ ...SETTINGS_ON, spage: 'guide' }), wait: 'zoom', ok: 'The picture opens bigger in its own window, with its circles and its lines. The panel and Body Battery open the same way.' },
+    { kind: 'try', head: 'Close the bigger picture', text: 'Press “Done” in the bigger window.', hint: 'The Escape key closes it too.', target: 'zoom-done', setup: () => scene({ ...SETTINGS_ON, spage: 'guide', zoom: 'menubar' }), wait: 'zoom-close', ok: 'Closed. Settings stays open behind it.' },
+    { kind: 'try', head: 'What’s new', text: 'Press the tab “What’s new”.', target: 'tab-news', setup: () => scene({ ...SETTINGS_ON, spage: 'guide' }), wait: 'tab', when: d => d === 'news', ok: 'Every version, newest first, with what was before and what is now. The version also shows at the bottom: “Version 0.4.7 (15)”.' },
+    { kind: 'check', head: 'Quick check', text: 'On a picture in How it works you see a small numbered circle. What is it for?', answers: ['Its number is the number of the line that explains that place', 'It counts how often you looked', 'It means the session is done'], right: 0, ok: 'Right. A tick is the only mark for “done”.', setup: () => scene({ ...SETTINGS_ON, spage: 'guide' }) },
     { kind: 'try', head: 'Done', text: 'Press the green “Done” button.', hint: 'The Escape key closes the window too. “Quit AMS Tria Menu” is beside it.', target: 'done', setup: () => scene({ ...SETTINGS_ON, spage: 'news' }), wait: 'settings-close', ok: 'The window closes. Only one copy of the app runs.' },
   ]},
   { title: 'Signs in this app', icon: 'flag', steps: [
@@ -505,6 +576,7 @@ const LESSONS = [
     { kind: 'look', head: 'Headings and the bar', text: 'Green heading: today. Blue heading: tomorrow. Purple heading: this week, with the slim purple bar for how much of the planned time is done.', target: 'week', setup: () => scene(PANEL) },
     { kind: 'look', head: 'Marks in the rows', text: 'A sport’s mark has the sport’s colour: swim blue, bike yellow, run green, strength orange, rowing teal, mobility purple, race red. Filled pill “to do”: still to do. Tick with “done”: done, and nothing else is ever a tick. Grey “missed”: planned for today and not done. Moon: a rest day.', target: 'row-bike', setup: () => scene({ panel: true, sessions: [{ ...SWIM }, { ...RUN }, { ...BIKE }] }) },
     { kind: 'look', head: 'The pink card and the button', text: 'Pink: Body Battery. White line with a dot: today so far, the dot is the newest reading. Thin dark line: yesterday. A button in full colour is the main thing to do on that screen.', target: 'bcard', setup: () => scene(PANEL) },
+    { kind: 'look', head: 'The dash, the capsule, the circle', text: 'A dash instead of a number: Body Battery is not known, no reading yet today or the Garmin Board does not answer. A small black or white capsule under a picture: a click shows it bigger. A numbered circle: in How it works, the number on a picture is the number of the line that explains that place.', target: 'signs', setup: () => scene({ ...SETTINGS_ON, spage: 'guide' }) },
     { kind: 'check', head: 'Quick check', text: 'You see a green tick with the word “done” beside a session. What does it mean?', answers: ['That session is done', 'Triathlon has written today’s note', 'Your Body Battery is good'], right: 0, ok: 'Right. Nothing else in the app is ever a tick.', setup: () => scene(PANEL) },
   ]},
 ];
@@ -594,10 +666,10 @@ function renderFinish() {
   const items = ['Rest the pointer on the wave in your menu bar and read the words: the sessions, and Body Battery.',
     'Click the wave and read the panel from top to bottom: Today, Tomorrow, This week, and the pink Body Battery card.',
     'Click a session row and see it open in AMS Triathlon Training. Come back with the wave.',
-    'Right-click (or control-click) the wave and watch: it rolls once, and for 4 seconds words stand beside it, the next session and Body Battery.',
+    'Right-click (or control-click) the wave and watch: it rolls once, for 4 seconds words stand beside it, and a short menu opens with Settings… and Quit AMS Tria Menu.',
     'Open Settings with the gear. Look at “Open at login” and “Open Triathlon quietly” and decide which you want.',
     'Press “Refresh now” and read the two lines under “Where the figures come from”.',
-    'Read “How it works”, down to “Signs in this app”, and look at “What’s new”.',
+    'Read “How it works”: click a picture to see it bigger, and read down to “Signs in this app”. Then look at “What’s new”.',
     'Tomorrow morning: is the wave green without you opening Triathlon? Then the quiet opening works.'];
   let ticks = JSON.parse(store.get('triamenu-real') || '[]');
   fin.innerHTML = `<h3>Now try it on your real Mac</h3>${items.map((t, i) => `<label><input type="checkbox" id="real-${i}" ${ticks.includes(i) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}
