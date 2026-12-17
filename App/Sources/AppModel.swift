@@ -422,7 +422,7 @@ final class AppModel: ObservableObject {
         while Date() < until, model.noteBusy || model.boardBusy {
             RunLoop.main.run(until: Date().addingTimeInterval(0.2))
         }
-        var lines = ["wave: \(model.note != nil ? "green" : "grey")", "body battery: \(Words.number(model.body.latest))"]
+        var lines = ["wave: \(WaveLook.of(hasNote: model.note != nil, noNote: model.noNote).rawValue)", "body battery: \(Words.number(model.body.latest))"]
         if let note = model.note {
             lines.append("day: \(note.day) · sessions: " + note.sessions.map { "\($0.sport)/\($0.state.rawValue)" }.joined(separator: ", "))
             lines.append("tomorrow: \(note.tomorrow ?? "none") · week: \(note.week ?? "none")")

@@ -122,6 +122,26 @@ public enum NoNote: Equatable {
 
     case notInstalled, notAllowed, missing, notToday, newer, updated
 
+    /// 0.4.8: you have to do something (open Triathlon once, allow reading, update this app): the wave turns
+    /// golden yellow instead of grey, so it does not look like a plain "no note yet" for days (11–17 Dec 2026).
+    public var needsYou: Bool {
+        switch self {
+        case .updated, .notAllowed, .newer: return true
+        case .notInstalled, .missing, .notToday: return false
+        }
+    }
+
+    /// The first hover line while there is no note.
+    public var hoverLine: String {
+        switch self {
+        case .updated: return "Triathlon was updated: open it once"
+        case .notAllowed: return "Allow reading Triathlon's note in System Settings"
+        case .newer: return "Update AMS Tria Menu"
+        case .notInstalled: return "Triathlon is not on this Mac"
+        case .missing, .notToday: return "No note for today yet"
+        }
+    }
+
     /// The grey words in the panel.
     public var words: String {
         switch self {
@@ -154,13 +174,13 @@ public enum Words {
     public static func number(_ battery: Int?) -> String { battery.map(String.init) ?? "\u{2013}" }
 
     /// What the pointer resting on the mark says.
-    public static func hover(note: TodayNote?, battery: Int?) -> String {
+    public static func hover(note: TodayNote?, battery: Int?, noNote: NoNote? = nil) -> String {
         var parts: [String] = []
         if let note {
             let lines = note.sessions.filter { $0.state != .rest }.map { "\(session($0)), \(state($0.state))" }
             parts.append(lines.isEmpty ? "Rest day" : lines.joined(separator: " \u{00B7} "))
         } else {
-            parts.append("No note for today yet")
+            parts.append(noNote?.hoverLine ?? "No note for today yet")
         }
         parts.append(battery.map { "Body Battery \($0)" } ?? "Body Battery not known")
         return parts.joined(separator: "\n")
@@ -214,5 +234,16 @@ public enum Peek {
     public static func refreshes(lastRefresh: Date?, now: Date) -> Bool {
         guard let lastRefresh else { return true }
         return now.timeIntervalSince(lastRefresh) >= refreshGap
+    }
+}
+
+/// The wave's look in the menu bar (0.4.8): green with today's note, golden yellow when you have to do
+/// something, grey otherwise.
+public enum WaveLook: String, Equatable {
+    case green, needsYou, grey
+
+    public static func of(hasNote: Bool, noNote: NoNote?) -> WaveLook {
+        if hasNote { return .green }
+        return noNote?.needsYou == true ? .needsYou : .grey
     }
 }

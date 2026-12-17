@@ -2,7 +2,7 @@ import Foundation
 
 struct Release: Identifiable { let id = UUID(); let version: String; let date: String; let items: [String] }
 /// What is drawn next to a sign's meaning.
-enum SignKind { case waveGreen, waveGrey, markSport, markMoon, pillToDo, tickDone, wordMissed, bodyCard, todayLine, yesterdayLine, green, blue, purple, weekBar, buttonFull, dash, bigCapsule, guideNumber }
+enum SignKind { case waveGreen, waveGrey, waveNeedsYou, markSport, markMoon, pillToDo, tickDone, wordMissed, bodyCard, todayLine, yesterdayLine, green, blue, purple, weekBar, buttonFull, dash, bigCapsule, guideNumber }
 struct GuideSign: Identifiable { let id = UUID(); let kind: SignKind; let name: String; let meaning: String }
 
 enum Guide {
@@ -16,15 +16,16 @@ enum Guide {
             L("It only reads. It never changes your plan."),
         ]),
         GuideSection(title: "The menu bar", picture: "menubar",
-                     marks: [GuideMark(1, 18, 9), GuideMark(2, 48, 9), GuideMark(3, 78, 9), GuideMark(4, 106, 9), GuideMark(5, 228, 9)],
+                     marks: [GuideMark(1, 18, 9), GuideMark(2, 48, 9), GuideMark(3, 78, 9), GuideMark(4, 108, 9), GuideMark(5, 136, 9), GuideMark(6, 258, 9)],
                      lines: [
             N(1, "The pale green training wave: Triathlon\u{2019}s note for today is here. Click it for the panel."),
             N(2, "The grey wave: there is no note for today yet."),
-            N(3, "A right click is the Peek: the wave rolls once and the app asks for fresh numbers."),
-            N(4, "For 4 seconds words stand beside it: the session still to do, a dot, your Body Battery."),
-            N(5, "\u{201C}Rest day\u{201D}, \u{201C}Done\u{201D} or \u{201C}No note yet\u{201D} says the rest."),
+            N(3, "The golden wave: you have to do something, most often open Triathlon once after an update."),
+            N(4, "A right click is the Peek: the wave rolls once and the app asks for fresh numbers."),
+            N(5, "For 4 seconds words stand beside it: the session still to do, a dot, your Body Battery."),
+            N(6, "\u{201C}Rest day\u{201D}, \u{201C}Done\u{201D} or \u{201C}No note yet\u{201D} says the rest."),
             L("A dash after the dot means Body Battery is not known."),
-            L("Rest the pointer on the wave and it says the same in words."),
+            L("Rest the pointer on the wave and it says the same in words, also what to do when it is golden."),
             L("The right click also opens a short menu: the same words in grey, Settings and Quit AMS Tria Menu."),
         ]),
         GuideSection(title: "The panel", picture: "panel",
@@ -125,7 +126,8 @@ enum Guide {
     static let signs: [GuideSign] = [
         GuideSign(kind: .waveGreen, name: "Pale green wave in the menu bar", meaning: "The app has today's note from Triathlon. Click it for today's sessions and Body Battery."),
         GuideSign(kind: .waveGreen, name: "Words beside the wave for 4 seconds", meaning: "You right-clicked the wave. The words are the next session and your Body Battery, for example \"Run 45 min \u{00B7} 62\". They fold away by themselves."),
-        GuideSign(kind: .waveGrey, name: "Grey wave in the menu bar", meaning: "No note for today yet."),
+        GuideSign(kind: .waveGrey, name: "Grey wave in the menu bar", meaning: "No note for today yet. It comes by itself."),
+        GuideSign(kind: .waveNeedsYou, name: "Golden wave in the menu bar", meaning: "You have to do something: open Triathlon once after an update, allow reading its note, or update this app. Point at it to see which."),
         GuideSign(kind: .markSport, name: "A sport's mark in its colour", meaning: "In a row of the panel: the sport of that session. Swim blue, bike yellow, run green, strength orange, rowing teal, mobility purple, race red. Grey when the session was missed."),
         GuideSign(kind: .markMoon, name: "Moon", meaning: "In a row of the panel: a rest day."),
         GuideSign(kind: .pillToDo, name: "Filled pill \"to do\"", meaning: "This session is still to do. The pill has the sport's colour."),
@@ -145,6 +147,12 @@ enum Guide {
     ]
 
     static let whatsNew: [Release] = [
+        Release(version: "0.4.8", date: "17 Dec 2026", items: [
+            "New: a golden wave in the menu bar when you have to do something. Before: the wave was grey both when the note simply had not come yet and when it could not come without you. From 11 to 17 Dec 2026 it stayed grey for 6 days because Triathlon had been updated and waited to be opened once. Now: in that case the wave is golden yellow (the same \u{201C}needs you\u{201D} colour as in AMS SimCard Menu).",
+            "The wave turns golden in three cases: Triathlon was updated and must be opened once, the Mac does not let the app read Triathlon\u{2019}s note, or Triathlon\u{2019}s note is newer than this app understands. In every other case without a note it stays grey, as before.",
+            "Changed: the words under the pointer say what to do. Before: always \u{201C}No note for today yet\u{201D}. Now: for example \u{201C}Triathlon was updated: open it once\u{201D}. The panel\u{2019}s grey words and the green \u{201C}Open Triathlon\u{201D} button are as before.",
+            "How it works (The menu bar, now 6 numbered places, 5 before) and Signs in this app (20 signs, 19 before: the golden wave) describe it.",
+        ]),
         Release(version: "0.4.7", date: "15 Dec 2026", items: [
             "Changed: How it works is now a picture guide. Before: 12 parts, all long paragraphs of text, no picture. Now: still 12 parts, but 6 of them show the real screen with invented values, by day and by night (the menu bar, the panel, Today\u{2019}s sessions, no note, Tomorrow and this week, Body Battery) and every part has 3 to 8 lines of one sentence each.",
             "New: numbered circles on the pictures. The same number stands before the line that explains that place.",

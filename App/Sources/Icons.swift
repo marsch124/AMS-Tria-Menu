@@ -153,6 +153,13 @@ enum Palette {
             ? NSColor(srgbRed: 0xF4 / 255.0, green: 0x72 / 255.0, blue: 0xB6 / 255.0, alpha: 1)
             : NSColor(srgbRed: 0xC2 / 255.0, green: 0x1E / 255.0, blue: 0x6E / 255.0, alpha: 1)
     }
+    /// Golden yellow: you have to do something (0.4.8) — the same "needs you" colour as AMS SimCard Menu's mark.
+    static let needsYouNS = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0xFF / 255.0, green: 0xC9 / 255.0, blue: 0x33 / 255.0, alpha: 1)
+            : NSColor(srgbRed: 0x9A / 255.0, green: 0x70 / 255.0, blue: 0x00 / 255.0, alpha: 1)
+    }
+    static func needsYou(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0xFFC933 : 0x9A7000) }
     /// Grey: no note for today.
     static let greyNS = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 0.66, alpha: 1) : NSColor(white: 0.45, alpha: 1)

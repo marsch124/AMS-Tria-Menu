@@ -63,7 +63,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         self.placeTimer = placeTimer
         // Every redraw of a menu bar item costs the Mac a little, so it is drawn only when it turns from
         // green to grey or back; the words under the pointer follow every reading.
-        model.$body.map { _ in () }.merge(with: model.$note.map { _ in () })
+        model.$body.map { _ in () }.merge(with: model.$note.map { _ in () }, model.$noNote.map { _ in () })
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.redraw(force: false) }
             .store(in: &bag)
@@ -229,15 +229,16 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     private func redraw(force: Bool) {
         guard let button = item?.button else { return }
-        let words = Words.hover(note: model.note, battery: model.body.latest)
+        let words = Words.hover(note: model.note, battery: model.body.latest, noNote: model.noNote)
         if button.toolTip != words { button.toolTip = words }
-        button.setAccessibilityLabel(words.replacingOccurrences(of: "\n", with: ". "))
-        let known = model.note != nil
+        let look = WaveLook.of(hasNote: model.note != nil, noNote: model.noNote)
+        // Golden and grey differ only by colour: VoiceOver hears it in words.
+        button.setAccessibilityLabel((look == .needsYou ? "Needs you: " : "") + words.replacingOccurrences(of: "\n", with: ". "))
         let shown = peekOn ? (Words.peekSession(model.note), Words.number(model.body.latest)) : nil
-        let key = "\(known)|\(shown?.0 ?? "")|\(shown?.1 ?? "")|\(rollPhase.map { Int($0 * 1000) } ?? -1)"
+        let key = "\(look.rawValue)|\(shown?.0 ?? "")|\(shown?.1 ?? "")|\(rollPhase.map { Int($0 * 1000) } ?? -1)"
         guard force || key != drawnKey else { return }
         drawnKey = key
-        let image = Self.image(known: known, peek: shown, roll: rollPhase)
+        let image = Self.image(look: look, peek: shown, roll: rollPhase)
         button.image = image
         item.length = image.size.width + Self.edgeRoom
     }
@@ -250,7 +251,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     /// The wave for the menu bar, with the peek words beside it while they show. Its colours settle when the
     /// Mac draws it, so one picture is right by day and by night.
-    static func image(known: Bool, peek: (session: String, battery: String)? = nil, roll: CGFloat? = nil) -> NSImage {
+    static func image(look: WaveLook, peek: (session: String, battery: String)? = nil, roll: CGFloat? = nil) -> NSImage {
         let height: CGFloat = 18, gap: CGFloat = 5
         let font = NSFont.systemFont(ofSize: peekSize, weight: .medium)
         let line = NSMutableAttributedString()
@@ -265,7 +266,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let width = MenuWave.width + (peek == nil ? 0 : gap + ceil(textSize.width) + 1)
         let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            MenuWave.draw(x: 0, midY: rect.midY, color: known ? Palette.waveNS : Palette.greyNS, roll: roll, context: context)
+            MenuWave.draw(x: 0, midY: rect.midY, color: look == .green ? Palette.waveNS : look == .needsYou ? Palette.needsYouNS : Palette.greyNS, roll: roll, context: context)
             if peek != nil { line.draw(at: NSPoint(x: MenuWave.width + gap, y: (height - textSize.height) / 2)) }
             return true
         }

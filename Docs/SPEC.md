@@ -1,4 +1,4 @@
-# AMS Tria Menu 0.4.7 (build 15, 15 Dec 2026) - Specification
+# AMS Tria Menu 0.4.8 (build 16, 17 Dec 2026) - Specification
 
 ## Purpose
 
@@ -10,7 +10,8 @@ Since 0.3 the item is ONE icon and nothing beside it (his own wish, with a pictu
 
 - The icon is the training wave, redrawn on the 24-point grid. Since 0.4 the menu bar wave has TWO blocks and a thin line (3 blocks and a bold line in 0.3 to 0.3.4; the path of the two-block wave is `M5.92 16.05 7.31 7.95h2.54l1.39 8.1h1.52l1.39-8.1h2.54l1.39 8.1`, stroke 1.5, round ends and joins). The item is 12 points long since 0.4.5 (`edgeRoom` 0; 18 from 0.4 to 0.4.4, `edgeRoom` 6; 28 points in 0.3 to 0.3.4); the Mac adds its own gap to a fixed length, so on screen it is 14 points wide at the Mac's gap of 2 and 20 at gap 8 (26 and 20 in 0.4 to 0.4.4; measured 8 Dec 2026). His pick, number 3 of four options in one picture.
 - The app's own icon (the tile in Finder, the panel header and Settings: white wave on green, three blocks) did not change in 0.4. The library mark `trainingWave` ("Training wave", AMS-Icons) still has the three blocks of AMS Triathlon Training's app icon.
-- Pale green (day `#35A882`, night `#8BE8C2`; day `#00875A` and night `#00C97B` in 0.3 to 0.3.4) while the app has a note that counts today; grey while it has none. It does not change with the session, and it is redrawn only when it turns from green to grey or back.
+- Pale green (day `#35A882`, night `#8BE8C2`; day `#00875A` and night `#00C97B` in 0.3 to 0.3.4) while the app has a note that counts today; grey while it has none. Since 0.4.8 it is golden yellow (day `#9A7000`, night `#FFC933`, the "needs you" colour of AMS SimCard Menu) while there is no note and the reason needs the owner (`NoNote.needsYou`: `.updated` Triathlon was updated and must be opened once, `.notAllowed` the Mac does not let the app read the note, `.newer` the note is newer than this version); grey for `.missing`, `.notToday`, `.notInstalled`. Rule `WaveLook.of(hasNote:noNote:)` → green / needsYou / grey. It does not change with the session, and it is redrawn only when its look changes (it now also listens to `noNote`). Why 0.4.8: from 11 to 17 Dec 2026 the wave was plain grey for 6 days while Triathlon waited to be opened once after a TestFlight update; the reason was only in the diary and in the panel.
+- Words under the pointer (hover and the accessibility label): with a note, the sessions and Body Battery as before; without one, the first line is `NoNote.hoverLine` (0.4.8): "Triathlon was updated: open it once", "Allow reading Triathlon's note in System Settings", "Update AMS Tria Menu", "Triathlon is not on this Mac" or "No note for today yet" (before 0.4.8 always the last). While golden, the accessibility label starts with "Needs you: ", so VoiceOver says it too (golden and grey differ only by colour).
 - No number: Body Battery is in the panel and in the hover words.
 - Resting the pointer on it says the sessions and Body Battery in words, for example "Run 45 min, to do · Swim 40 min, done" and under it "Body Battery 62".
 - A click opens the panel.
@@ -80,10 +81,10 @@ Nothing to set up. On 26 Nov 2026 the installed app read Triathlon's note withou
 
 ## Settings window
 
-440 points wide. Three tabs: "Settings", "How it works", "What's new". At the bottom of every tab: "Version 0.4.7 (15)", "Quit AMS Tria Menu", and the full-colour "Done" button. Escape also closes the window.
+440 points wide. Three tabs: "Settings", "How it works", "What's new". At the bottom of every tab: "Version 0.4.8 (16)", "Quit AMS Tria Menu", and the full-colour "Done" button. Escape also closes the window.
 
 - Settings: "Open at login"; "Open Triathlon quietly" with two lines of explanation; the section "Where the figures come from" with two status lines (today's note: when Triathlon wrote it; Body Battery: from the Garmin Board, when the watch last synced).
-- How it works: a picture guide to the whole app (12 parts, 6 with a picture), including the section "Signs in this app" (19 signs: every mark and colour with its meaning). See "How it works (the guide)" below. The words are in `App/Sources/Guide.swift`.
+- How it works: a picture guide to the whole app (12 parts, 6 with a picture), including the section "Signs in this app" (20 signs: every mark and colour with its meaning). See "How it works (the guide)" below. The words are in `App/Sources/Guide.swift`.
 - What's new: every version, newest first.
 
 ## Keeper and only one copy
@@ -113,7 +114,7 @@ Each colour or mark means one thing:
 
 - Green heading: today. Blue heading: tomorrow. Purple heading and slim purple bar: this week.
 - Pink: Body Battery. White line with a dot: today so far. Thin dark plum line: yesterday.
-- Pale green wave in the menu bar: the app has today's note. Grey wave: no note for today yet.
+- Pale green wave in the menu bar: the app has today's note. Grey wave: no note for today yet; it comes by itself. Golden wave (0.4.8): you have to do something (open Triathlon once after an update, allow reading its note, or update this app); point at it to see which.
 - Words beside the wave for 4 seconds: you right-clicked (the Peek); the next session and Body Battery, for example "Run 45 min · 62"; they fold away by themselves.
 - A sport's colour (in the panel's rows): that sport.
 - Green tick: done. Nothing else is ever a tick.
@@ -129,7 +130,7 @@ On this Mac only: the switches "Open at login" and "Open Triathlon quietly", the
 
 ## What is tested
 
-Fourteen small rule tests: thirteen in `Core/Tests/TriaMenuCoreTests/RulesTests.swift` and one (`testGuideZoomIsOneAndAHalfWithRoomAndShrinksToFitButNotUnderHalf`, 0.4.7) in `GuideTests.swift` (all values invented), run with `swift test --package-path Core`:
+Fifteen small rule tests: fourteen in `Core/Tests/TriaMenuCoreTests/RulesTests.swift` and one (`testGuideZoomIsOneAndAHalfWithRoomAndShrinksToFitButNotUnderHalf`, 0.4.7) in `GuideTests.swift` (all values invented), run with `swift test --package-path Core`:
 
 - reading the note (format, unknown fields, newer format, only its own day, 36 hours);
 - the words (session lengths, hover text, "watch synced" with and without the weekday);
@@ -139,6 +140,7 @@ Fourteen small rule tests: thirteen in `Core/Tests/TriaMenuCoreTests/RulesTests.
 - the stuck start (`testStuckStartEndsOnlyACopyThatNeverFinishesStarting`): only a copy that is still starting after 5 minutes awake is ended; a copy that finished starting, a sleep, or a new process number is not;
 - the fresh update (`testNoHiddenStartRightAfterAnUpdate`): a new build not yet started blocks the hidden start, also at Refresh now; unknown builds never block; the panel words change only in place of "No note for today yet".
 - the keeper's start order, the place repair and the one-copy rule;
+- the wave's look (`testWaveLookNeedsYou`, 0.4.8): green with a note, golden for updated / not allowed / newer, grey otherwise, and the hover line for an update;
 - the size of the bigger guide picture (`GuideZoom`).
 
 There is no screen-test target in this app; the guide is checked with `--guide-check` (all pictures present) and the pictures of `--snapshots` (including `guide-viewer-day|night.png`).
@@ -152,6 +154,7 @@ There is no screen-test target in this app; the guide is checked with `--guide-c
 
 ## Version history
 
+- 0.4.8 (16), 17 Dec 2026: golden wave when the owner has to act (`WaveLook`, `NoNote.needsYou`, `NoNote.hoverLine`, `Palette.needsYouNS`). Before: grey for every "no note" reason, the hover always "No note for today yet"; 11 to 17 Dec 2026 the wave sat grey 6 days after a Triathlon update. Now: golden for updated / not allowed / newer, grey otherwise; hover says what to do. Guide part The menu bar: 6 numbered places (5 before; the snapshot strip has the golden wave third). Signs: 20 (19 before). New test `testWaveLookNeedsYou`. `--read` prints `wave: green|needsYou|grey`.
 - 0.4.7 (15), 15 Dec 2026: How it works rebuilt as a picture guide (see "How it works (the guide)"). Before: 12 parts, all paragraphs. Now: 12 parts, 6 with a picture of the real screen by day and night, 3 to 8 one-sentence lines each, numbered circles, a click shows a picture bigger. Signs in this app: 16 before, 19 now (dash, capsule, numbered circle). `--snapshots` takes `--scale`; new hook `--guide-check`. No change in behaviour, panel or colours.
 - 0.4.6 (14), 8 Dec 2026: How it works starts with one line, "Course: learn it with a practice screen" (identifier `guide-course`), which opens the course in the browser: https://claude.ai/artifact/AeJFiT6ye2k7Kg38fJ4bMw. No new marks or colours.
 - 0.4.5 (13), 8 Dec 2026: the menu bar item is narrower. Before: length 18 points (wave 12 + `edgeRoom` 6); the Mac adds its own gap to a fixed length, so 26 points wide on screen at gap 8 and 20 at gap 2, more empty space than any other icon (he said it "takes too much space"). Now: `edgeRoom` 0, length 12, so 14 points wide at gap 2 (set on his Mac 8 Dec) and 20 at gap 8; 6 points narrower, also with the Peek words. The wave is drawn as before (two blocks, thin pale-green line). Review: the wave's line ends 0.3 point inside the item at both sides (corners 0.93 to 11.07 of 12, half stroke 0.63), so nothing is clipped; the roll moves corners only up and down; click target, popover anchoring (`button.bounds`) and `keepInSight` do not depend on the length. No new test (13 rule tests as before). No new marks or colours. The guide's What's new and this specification describe it.

@@ -261,6 +261,7 @@ struct SettingsView: View {
         switch kind {
         case .waveGreen: MenuWaveView().foregroundStyle(Palette.wave(scheme))
         case .waveGrey: MenuWaveView().foregroundStyle(Color.secondary)
+        case .waveNeedsYou: MenuWaveView().foregroundStyle(Palette.needsYou(scheme))
         case .markSport: MarkView(mark: .sport("run"), size: 18).foregroundStyle(Sport.ink("run", scheme))
         case .markMoon: MarkView(mark: .moon, size: 18).foregroundStyle(Sport.ink("rest", scheme))
         case .pillToDo:

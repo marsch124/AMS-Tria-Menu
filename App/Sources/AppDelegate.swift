@@ -196,11 +196,12 @@ enum Snapshots {
             }
             let dark = scheme == .dark
             save(HStack(spacing: 18) {
-                Image(nsImage: settled(StatusItemController.image(known: true), dark: dark))
-                Image(nsImage: settled(StatusItemController.image(known: false), dark: dark))
-                Image(nsImage: settled(StatusItemController.image(known: true, roll: 0.45), dark: dark))
-                Image(nsImage: settled(StatusItemController.image(known: true, peek: ("Run 45 min", "62")), dark: dark))
-                Image(nsImage: settled(StatusItemController.image(known: true, peek: ("Rest day", "\u{2013}")), dark: dark))
+                Image(nsImage: settled(StatusItemController.image(look: .green), dark: dark))
+                Image(nsImage: settled(StatusItemController.image(look: .grey), dark: dark))
+                Image(nsImage: settled(StatusItemController.image(look: .needsYou), dark: dark))
+                Image(nsImage: settled(StatusItemController.image(look: .green, roll: 0.45), dark: dark))
+                Image(nsImage: settled(StatusItemController.image(look: .green, peek: ("Run 45 min", "62")), dark: dark))
+                Image(nsImage: settled(StatusItemController.image(look: .green, peek: ("Rest day", "\u{2013}")), dark: dark))
             }
             .padding(.horizontal, 12).padding(.vertical, 4)
             .background(dark ? Color(white: 0.2) : Color(white: 0.88)), folder.appendingPathComponent("menubar-\(tag).png"))

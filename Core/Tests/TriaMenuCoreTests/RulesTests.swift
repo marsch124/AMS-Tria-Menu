@@ -225,4 +225,15 @@ final class RulesTests: XCTestCase {
         let me = OneCopy.Copy(started: 10, pid: 5)
         XCTAssertEqual(OneCopy.earlier(than: me, among: [.init(started: 9, pid: 9), .init(started: 11, pid: 1)]).count, 1)
     }
+
+    func testWaveLookNeedsYou() {
+        XCTAssertEqual(WaveLook.of(hasNote: true, noNote: .updated), .green)
+        XCTAssertEqual(WaveLook.of(hasNote: false, noNote: .updated), .needsYou)
+        XCTAssertEqual(WaveLook.of(hasNote: false, noNote: .notAllowed), .needsYou)
+        XCTAssertEqual(WaveLook.of(hasNote: false, noNote: .newer), .needsYou)
+        XCTAssertEqual(WaveLook.of(hasNote: false, noNote: .notToday), .grey)
+        XCTAssertEqual(WaveLook.of(hasNote: false, noNote: .notInstalled), .grey)
+        XCTAssertEqual(WaveLook.of(hasNote: false, noNote: nil), .grey)
+        XCTAssertEqual(Words.hover(note: nil, battery: 50, noNote: .updated), "Triathlon was updated: open it once\nBody Battery 50")
+    }
 }
